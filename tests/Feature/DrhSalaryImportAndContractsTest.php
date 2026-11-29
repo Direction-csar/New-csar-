@@ -587,12 +587,12 @@ class DrhSalaryImportAndContractsTest extends TestCase
         ])->render(), ENT_QUOTES);
 
         $attendus = [
-            '099001' => '1er janvier 2026',
-            '020142' => '1er janvier 2026',
-            '202609' => '2 novembre 2026',
-            '202608' => '2 novembre 2026',
-            '202610' => '2 novembre 2026',
-            '202507' => '2 mai 2026',
+            '099001' => '02 janvier 2026',
+            '020142' => '02 janvier 2026',
+            '202609' => '02 novembre 2026',
+            '202608' => '02 novembre 2026',
+            '202610' => '02 novembre 2026',
+            '202507' => '02 mai 2026',
             '202606' => '1er avril 2026',
         ];
         foreach ($attendus as $m => $date) {
@@ -601,7 +601,7 @@ class DrhSalaryImportAndContractsTest extends TestCase
             $this->assertStringContainsString('A DUREE INDETERMINEE', $html);
             $this->assertStringContainsString('en sa qualité de Directeur Général', $html);
             $this->assertStringContainsString(
-                "Le présent Avenant modifie, sans novation, les dispositions du contrat de travail afférentes à la rémunération, applicables à compter du {$date}.",
+                "Le présent avenant modifie les stipulations du Contrat de Travail à durée Indéterminée relatives à la rémunération et inclut une clause de mobilité. Il prend effet à compter du {$date}.",
                 $html,
                 "Matricule {$m}"
             );
