@@ -134,10 +134,18 @@ Route::get('/telecharger-app', function () {
         [
             'name' => 'CSAR Magasinier',
             'role' => 'Gestion des stocks, mouvements et missions DTL',
-            'version' => '1.0.1',
-            'files' => ['csar-warehouse.apk'],
+            'version' => '2.0.0',
+            'files' => ['csar-magasinier.apk', 'csar-warehouse.apk'],
             'route' => 'app.magasinier.download.apk',
-            'size' => '≈ 68 Mo',
+            'size' => '≈ 65 Mo',
+        ],
+        [
+            'name' => 'CSAR Inspecteur',
+            'role' => 'Contrôle et vérification des stocks sur le terrain',
+            'version' => '2.0.0',
+            'files' => ['csar-inspecteur.apk'],
+            'route' => 'app.inspecteur.download.apk',
+            'size' => '≈ 50 Mo',
         ],
         [
             'name' => 'CSAR Comptable',
@@ -200,14 +208,27 @@ Route::get('/telecharger-scanner/apk', function () {
 
 // Téléchargement de l'application Magasinier
 Route::get('/telecharger-magasinier/apk', function () {
-    $file = public_path('downloads/csar-warehouse.apk');
-    if (!file_exists($file)) {
-        abort(404, "L'application CSAR Magasinier n'est pas encore disponible au téléchargement.");
+    foreach (['csar-magasinier.apk', 'csar-warehouse.apk'] as $name) {
+        $file = public_path('downloads/' . $name);
+        if (file_exists($file)) {
+            return response()->download($file, 'CSAR-Magasinier.apk', [
+                'Content-Type' => 'application/vnd.android.package-archive',
+            ]);
+        }
     }
-    return response()->download($file, 'CSAR-Magasinier.apk', [
+    abort(404, "L'application CSAR Magasinier n'est pas encore disponible au téléchargement.");
+})->name('app.magasinier.download.apk');
+
+// Téléchargement de l'application Inspecteur
+Route::get('/telecharger-inspecteur/apk', function () {
+    $file = public_path('downloads/csar-inspecteur.apk');
+    if (!file_exists($file)) {
+        abort(404, "L'application CSAR Inspecteur n'est pas encore disponible au téléchargement.");
+    }
+    return response()->download($file, 'CSAR-Inspecteur.apk', [
         'Content-Type' => 'application/vnd.android.package-archive',
     ]);
-})->name('app.magasinier.download.apk');
+})->name('app.inspecteur.download.apk');
 
 // Téléchargement de l'application Comptable
 Route::get('/telecharger-comptable/apk', function () {
