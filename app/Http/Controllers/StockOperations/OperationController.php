@@ -145,7 +145,7 @@ class OperationController extends Controller
             return redirect()->route($this->indexRoute())->with('error', $result['message']);
         }
 
-        return redirect()->route($this->showRoute($result['operation']))
+        return redirect()->route($this->showRoute($result['operation']), $result['operation']->id)
             ->with('success', 'Instruction ' . $result['operation']->reference . ' transmise à la DTL.');
     }
 
@@ -352,6 +352,6 @@ class OperationController extends Controller
         if (!$result['ok']) {
             return redirect()->back()->with('error', $result['message']);
         }
-        return redirect()->route($this->showRoute($result['operation']))->with($koType, $okMessage);
+        return redirect()->route($this->showRoute($result['operation']), $result['operation']->id)->with($koType, $okMessage);
     }
 }

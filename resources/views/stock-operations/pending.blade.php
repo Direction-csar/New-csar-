@@ -1,4 +1,4 @@
-@extends('layouts.direction-portal')
+@extends('layouts.stock-portal')
 
 @section('title', 'Mouvements en attente - CSAR')
 @section('page-title', 'Mouvements en attente de vérification')

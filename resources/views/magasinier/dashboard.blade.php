@@ -4,29 +4,6 @@
 @section('page-title', 'Tableau de bord du magasin')
 @section('breadcrumb', 'Portail Magasinier › Gestion quotidienne')
 
-@section('sidebar-extra')
-    <div class="sb-section">Gestion quotidienne</div>
-    <a class="sb-link" href="{{ route('magasinier.warehouses.index') }}">
-        <i class="fas fa-warehouse"></i><span class="lbl">Mes magasins</span>
-    </a>
-    <a class="sb-link" href="{{ route('magasinier.transferts.create') }}">
-        <i class="fas fa-exchange-alt"></i><span class="lbl">Nouveau transfert</span>
-    </a>
-    <a class="sb-link" href="{{ route('magasinier.inventaires.create') }}">
-        <i class="fas fa-clipboard-list"></i><span class="lbl">Nouvel inventaire</span>
-    </a>
-    <div class="sb-section">Circuit de contrôle</div>
-    <a class="sb-link {{ str_contains($currentRoute ?? '', 'stock-operations') && !str_contains($currentRoute ?? '', 'pending') ? 'active' : '' }}" href="{{ route('magasinier.stock-operations.index') }}">
-        <i class="fas fa-dolly"></i><span class="lbl">Opérations transmises</span>
-    </a>
-    <a class="sb-link {{ str_contains($currentRoute ?? '', 'stock-operations.pending') ? 'active' : '' }}" href="{{ route('magasinier.stock-operations.pending') }}">
-        <i class="fas fa-sign-in-alt"></i><span class="lbl">Réceptions à confirmer</span>
-    </a>
-    <a class="sb-link {{ str_contains($currentRoute ?? '', 'missions') ? 'active' : '' }}" href="{{ route('magasinier.missions.index') }}">
-        <i class="fas fa-route"></i><span class="lbl">Missions de sortie</span>
-    </a>
-@endsection
-
 @section('content')
 
 <div class="kpi-grid">

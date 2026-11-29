@@ -1,4 +1,4 @@
-@extends('layouts.direction-portal')
+@extends('layouts.stock-portal')
 
 @section('title', $warehouse->name . ' - Fiche de stock - CSAR')
 @section('page-title', 'Fiche de stock — ' . $warehouse->name)

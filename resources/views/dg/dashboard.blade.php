@@ -1,9 +1,30 @@
-@extends('layouts.dg')
+@extends('layouts.dg-modern')
 
 @section('title', 'Tableau de Bord Direction')
 @section('page-title', 'Tableau de Bord Direction Générale')
 
 @section('content')
+<style>
+.page-header{margin-bottom:1.5rem}
+.page-title{font-size:1.6rem;font-weight:800;color:#0f2741;margin:0}
+.page-subtitle{color:#6c757d;margin:.35rem 0 0}
+.stats-icon{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:#fff;margin-bottom:1rem}
+.kpi-item{display:flex;align-items:center;gap:14px;padding:.9rem 0;border-bottom:1px solid #f1f3f7}
+.kpi-item:last-child{border-bottom:none}
+.kpi-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:#fff;flex-shrink:0}
+.kpi-content h6{margin:0 0 .15rem;font-size:.85rem;font-weight:600;color:#374151}
+.kpi-value{margin:0;font-size:1.15rem;font-weight:800;color:#0f2741}
+.activity-item{display:flex;gap:12px;padding:.85rem 0;border-bottom:1px solid #f1f3f7}
+.activity-item:last-child{border-bottom:none}
+.activity-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;font-size:.95rem}
+.activity-content h6{margin:0 0 .15rem;font-size:.85rem;font-weight:600;color:#1f2937}
+.activity-content p{margin:0;font-size:.8rem;color:#6b7280}
+.report-item{display:flex;gap:12px;padding:.85rem 0;border-bottom:1px solid #f1f3f7;align-items:flex-start}
+.report-item:last-child{border-bottom:none}
+.report-icon{width:40px;height:40px;border-radius:10px;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.report-content h6{margin:0 0 .15rem;font-size:.85rem;font-weight:600;color:#1f2937}
+.report-content p{margin:0 0 .5rem;font-size:.78rem;color:#6b7280}
+</style>
 <div class="page-header">
     <h1 class="page-title">Tableau de Bord Direction</h1>
     <p class="page-subtitle">Vue d'ensemble stratégique du système CSAR</p>

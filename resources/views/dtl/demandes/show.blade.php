@@ -1,4 +1,4 @@
-@extends('layouts.direction-portal')
+@extends('layouts.stock-portal')
 
 @section('title', 'Dossier ' . $demande->tracking_code . ' - DTL')
 @section('page-title', 'Dossier ' . $demande->tracking_code)

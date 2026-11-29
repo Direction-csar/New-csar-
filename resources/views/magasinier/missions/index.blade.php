@@ -1,4 +1,4 @@
-@extends('layouts.direction-portal')
+@extends('layouts.stock-portal')
 
 @section('title', 'Missions DTL - CSAR')
 @section('page-title', 'Missions de sortie de stock (DTL)')

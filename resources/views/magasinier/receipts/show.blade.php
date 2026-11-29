@@ -1,4 +1,4 @@
-@extends('layouts.direction-portal')
+@extends('layouts.stock-portal')
 
 @section('title', 'Reçu ' . $receipt['reference'] . ' - CSAR')
 @section('page-title', 'Reçu de mouvement')

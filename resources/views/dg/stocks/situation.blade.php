@@ -1,11 +1,11 @@
-@extends('layouts.dg-modern')
+@extends('layouts.stock-portal')
 
 @section('title', 'Situation des stocks')
 @section('page-title', 'Situation des stocks en temps réel')
 
 @section('content')
 <div class="container-fluid">
-    <div class="card-modern p-3 mb-3">
+    <div class="card mb-3">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
                 <h1 class="h4 mb-1 fw-bold"><i class="fas fa-chart-bar me-2 text-primary"></i>Situation des stocks des magasins</h1>
@@ -19,14 +19,14 @@
                 <a href="{{ route('dg.situation-stocks.export-csv') }}" class="btn btn-outline-success btn-sm"><i class="fas fa-file-csv me-1"></i>CSV</a>
                 <a href="{{ route('dg.situation-stocks.export-pdf') }}" class="btn btn-outline-danger btn-sm"><i class="fas fa-file-pdf me-1"></i>PDF</a>
                 <a href="{{ route('dg.stock-operations.index') }}" class="btn btn-outline-primary btn-sm"><i class="fas fa-dolly me-1"></i>Opérations</a>
-                <button class="btn btn-primary-modern btn-modern btn-sm" onclick="rafraichir()"><i class="fas fa-sync-alt me-1"></i>Actualiser</button>
+                <button class="btn btn-blue btn-sm" onclick="rafraichir()"><i class="fas fa-sync-alt me-1"></i>Actualiser</button>
             </div>
         </div>
     </div>
 
     <div class="row g-3 mb-3" id="totaux"></div>
 
-    <div class="card-modern p-3 mb-3" id="bloc-attente" style="display:none">
+    <div class="card mb-3" id="bloc-attente" style="display:none">
         <h5 class="fw-bold mb-3"><i class="fas fa-hourglass-half me-2 text-warning"></i>En attente de vérification</h5>
         <div class="d-flex gap-4 mb-2">
             <div>Opérations en cours : <strong id="ops-en-cours">0</strong></div>
@@ -40,7 +40,7 @@
         </div>
     </div>
 
-    <div class="card-modern p-3 mb-3">
+    <div class="card mb-3">
         <h5 class="fw-bold mb-3"><i class="fas fa-warehouse me-2 text-primary"></i>Stock par magasin</h5>
         <div class="table-responsive">
             <table class="table table-hover align-middle" id="table-magasins">
@@ -50,7 +50,7 @@
         </div>
     </div>
 
-    <div class="card-modern p-3">
+    <div class="card">
         <h5 class="fw-bold mb-3"><i class="fas fa-history me-2 text-primary"></i>Derniers mouvements</h5>
         <div class="table-responsive">
             <table class="table table-sm" id="table-recents">

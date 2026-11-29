@@ -4,16 +4,6 @@
 @section('page-title', 'Tableau de bord du contrôle')
 @section('breadcrumb', 'CSAR — Gestion du contrôle › Mon périmètre')
 
-@section('sidebar-extra')
-    <div class="sb-section">Contrôle des stocks</div>
-    <a class="sb-link {{ str_contains($currentRoute ?? '', 'stock-operations') && !str_contains($currentRoute ?? '', 'pending') ? 'active' : '' }}" href="{{ route('inspecteur.stock-operations.index') }}">
-        <i class="fas fa-dolly"></i><span class="lbl">Opérations affectées</span>
-    </a>
-    <a class="sb-link {{ str_contains($currentRoute ?? '', 'missions') ? 'active' : '' }}" href="{{ route('inspecteur.missions.index') }}">
-        <i class="fas fa-route"></i><span class="lbl">Missions terrain</span>
-    </a>
-@endsection
-
 @section('content')
 
 <div class="alert-strip alert-info">

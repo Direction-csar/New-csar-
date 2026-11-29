@@ -274,7 +274,11 @@ class StockOperationService
         if (in_array($op->type, [StockOperation::TYPE_EXIT, StockOperation::TYPE_INVENTORY], true) && $sacs > $balance['sacs']) {
             return ['error' => 'Solde officiel insuffisant. Disponible : ' . $balance['sacs'] . ' contenants', 'status' => 422];
         }
-        if ($manque = $this->stock->productShortage($op->warehouse_id, $label, $sacs)) {
+        // Le contrôle de disponibilité produit ne concerne que les opérations qui
+        // prélèvent du stock (sortie, transfert sortant, inventaire d'ajustement) :
+        // une entrée peut concerner un produit absent du stock existant.
+        if ($op->type !== StockOperation::TYPE_ENTRY
+            && ($manque = $this->stock->productShortage($op->warehouse_id, $label, $sacs))) {
             return ['error' => $manque, 'status' => 422];
         }
 

@@ -1,4 +1,4 @@
-@extends('layouts.direction-portal')
+@extends('layouts.stock-portal')
 
 @section('title', 'État du stock - ' . $status['warehouse_name'])
 @section('page-title', 'État du stock par produit — ' . $status['warehouse_name'])

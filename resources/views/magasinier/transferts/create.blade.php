@@ -1,4 +1,4 @@
-@extends('layouts.direction-portal')
+@extends('layouts.stock-portal')
 
 @section('title', 'Transfert inter-magasins - CSAR')
 @section('page-title', 'Transfert inter-magasins')

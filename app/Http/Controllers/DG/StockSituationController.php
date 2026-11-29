@@ -14,7 +14,7 @@ class StockSituationController extends Controller
 
     public function index()
     {
-        return view('dg.stocks.situation', ['situation' => $this->stock->situation()]);
+        return view('dg.stocks.situation', ['situation' => $this->stock->situation(), 'portal' => 'dg', 'portalLabel' => 'Direction Générale — Stocks']);
     }
 
     public function data()

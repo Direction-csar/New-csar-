@@ -1,4 +1,4 @@
-@extends('layouts.direction-portal')
+@extends('layouts.stock-portal')
 
 @section('title', 'Affectations inspecteurs - CSAR')
 @section('page-title', 'Affectations inspecteurs ↔ magasins')

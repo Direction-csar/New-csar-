@@ -1,4 +1,4 @@
-@extends('layouts.direction-portal')
+@extends('layouts.stock-portal')
 
 @section('title', 'Dossiers approuvés - DTL - CSAR')
 @section('page-title', 'Dossiers approuvés transmis par la Direction')

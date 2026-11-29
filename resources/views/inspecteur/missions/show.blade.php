@@ -1,4 +1,4 @@
-@extends('layouts.direction-portal')
+@extends('layouts.stock-portal')
 
 @section('title', 'Mission #' . $mission->id . ' - Inspecteur')
 @section('page-title', 'Mission d\'inspection #' . $mission->id)

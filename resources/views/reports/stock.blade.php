@@ -4,13 +4,6 @@
 @section('page-title', 'Rapports et statistiques')
 @section('breadcrumb', $portalLabel . ' › Rapports')
 
-@section('sidebar-extra')
-    <div class="sb-section">Rapports</div>
-    <a class="sb-link active" href="{{ route($portal . '.stock-reports.index') }}">
-        <i class="fas fa-chart-bar"></i><span class="lbl">Rapports & exports</span>
-    </a>
-@endsection
-
 @section('content')
 
 <div class="card">

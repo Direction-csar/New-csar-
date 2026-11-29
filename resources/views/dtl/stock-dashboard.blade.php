@@ -4,32 +4,6 @@
 @section('page-title', 'Centre de pilotage opérationnel')
 @section('breadcrumb', 'DTL › Gestion des stocks › Pilotage')
 
-@section('sidebar-extra')
-    <div class="sb-section">Circuit des stocks</div>
-    <a class="sb-link {{ str_contains($currentRoute ?? '', 'inspector-assignments') ? 'active' : '' }}" href="{{ route('dtl.inspector-assignments.index') }}">
-        <i class="fas fa-user-check"></i><span class="lbl">Affectations inspecteurs</span>
-    </a>
-    <a class="sb-link {{ str_contains($currentRoute ?? '', 'stock-staff') ? 'active' : '' }}" href="{{ route('dtl.stock-staff.index') }}">
-        <i class="fas fa-users"></i><span class="lbl">Personnel stock</span>
-    </a>
-    <a class="sb-link {{ str_contains($currentRoute ?? '', 'stock-operations') ? 'active' : '' }}" href="{{ route('dtl.stock-operations.index') }}">
-        <i class="fas fa-dolly"></i><span class="lbl">Opérations de stock</span>
-    </a>
-    <a class="sb-link {{ str_contains($currentRoute ?? '', 'stock-operations.pending') ? 'active' : '' }}" href="{{ route('dtl.stock-operations.pending') }}">
-        <i class="fas fa-clock"></i><span class="lbl">Mouvements en attente</span>
-    </a>
-    <a class="sb-link {{ str_contains($currentRoute ?? '', 'stock-reports') ? 'active' : '' }}" href="{{ route('dtl.stock-reports.index') }}">
-        <i class="fas fa-chart-bar"></i><span class="lbl">Rapports & statistiques</span>
-    </a>
-    <div class="sb-section">Autres espaces</div>
-    <a class="sb-link" href="{{ route('archives.dtl.index') }}">
-        <i class="fas fa-box-archive"></i><span class="lbl">Archives & dossiers</span>
-    </a>
-    <a class="sb-link" href="{{ route('dtl.demandes.index') }}">
-        <i class="fas fa-file-alt"></i><span class="lbl">Demandes DTL</span>
-    </a>
-@endsection
-
 @section('content')
 
 <div class="card" style="background:linear-gradient(135deg,#0B1F3A,#16345E);border:none">

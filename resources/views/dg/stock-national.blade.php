@@ -4,38 +4,6 @@
 @section('page-title', 'Vue nationale des stocks alimentaires')
 @section('breadcrumb', 'Direction Générale › Pilotage national des stocks')
 
-@section('sidebar-extra')
-    <div class="sb-section">Pilotage national</div>
-    <a class="sb-link" href="{{ route('dg.stock-operations.index') }}">
-        <i class="fas fa-dolly"></i><span class="lbl">Opérations de stock</span>
-    </a>
-    <a class="sb-link" href="{{ route('dg.stock-operations.create') }}">
-        <i class="fas fa-plus-circle"></i><span class="lbl">Nouvelle instruction</span>
-    </a>
-    <a class="sb-link" href="{{ route('dg.situation-stocks.index') }}">
-        <i class="fas fa-chart-bar"></i><span class="lbl">Situation des stocks</span>
-    </a>
-    <a class="sb-link" href="{{ route('dg.inspector-assignments.index') }}">
-        <i class="fas fa-user-check"></i><span class="lbl">Affectations inspecteurs</span>
-    </a>
-    <a class="sb-link" href="{{ route('dg.stock-staff.index') }}">
-        <i class="fas fa-users"></i><span class="lbl">Personnel stock</span>
-    </a>
-    <a class="sb-link {{ str_contains($currentRoute ?? '', 'stock-reports') ? 'active' : '' }}" href="{{ route('dg.stock-reports.index') }}">
-        <i class="fas fa-chart-bar"></i><span class="lbl">Rapports & statistiques</span>
-    </a>
-    <div class="sb-section">Espace DG</div>
-    <a class="sb-link" href="{{ route('dg.dashboard') }}">
-        <i class="fas fa-tachometer-alt"></i><span class="lbl">Tableau de bord DG</span>
-    </a>
-    <a class="sb-link" href="{{ route('dg.demandes.index') }}">
-        <i class="fas fa-clipboard-list"></i><span class="lbl">Demandes</span>
-    </a>
-    <a class="sb-link" href="{{ route('dg.map') }}">
-        <i class="fas fa-map-marked-alt"></i><span class="lbl">Carte interactive</span>
-    </a>
-@endsection
-
 @section('content')
 
 <div class="card" style="background:linear-gradient(135deg,#0B1F3A,#16345E);border:none">

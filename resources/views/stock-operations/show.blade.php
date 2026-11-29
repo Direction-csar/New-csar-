@@ -1,4 +1,4 @@
-@extends('layouts.direction-portal')
+@extends('layouts.stock-portal')
 
 @section('title', $operation->reference . ' - Opération de stock')
 @section('page-title', 'Opération ' . $operation->reference)
@@ -79,7 +79,13 @@
                     <tbody>
                     @foreach($operation->movements as $m)
                         <tr>
-                            <td>{{ $m->reference }}</td>
+                            <td>
+                                @if($direction === 'magasinier' && Route::has('magasinier.receipts.show'))
+                                    <a href="{{ route('magasinier.receipts.show', $m->reference) }}">{{ $m->reference }}</a>
+                                @else
+                                    {{ $m->reference }}
+                                @endif
+                            </td>
                             <td>{{ $m->type }}</td>
                             <td>{{ $m->warehouse_id === $operation->warehouse_id ? $operation->warehouse?->name : $operation->destinationWarehouse?->name }}</td>
                             <td class="text-end">{{ rtrim(rtrim(number_format((float)$m->quantity,2,'.',''),'0'),'.') }}</td>
