@@ -16,8 +16,8 @@
         '202606' => '2026-04-01', // Oumar Abdourahmane SALL
     ];
     $estAvenant = true;
-    $effet = \Carbon\Carbon::parse($datesEffetAvenant[trim((string) ($personnel->matricule ?? ''))] ?? '2026-01-01');
-    $dateEffetAvenant = ($effet->day === 1 ? '1er' : $effet->day) . ' ' . $effet->locale('fr')->translatedFormat('F Y');
+    $effet = \Carbon\Carbon::parse($datesEffetAvenant[trim((string) ($personnel->matricule ?? ''))] ?? '2026-01-02');
+    $dateEffetAvenant = ($effet->day === 1 ? '1er' : str_pad((string) $effet->day, 2, '0', STR_PAD_LEFT)) . ' ' . $effet->locale('fr')->translatedFormat('F Y');
     $nomComplet = $personnel->prenoms_nom ?? '';
     $parts = preg_split('/\s+/', trim($nomComplet));
     $nomFamille = count($parts) > 1 ? array_pop($parts) : $nomComplet;
@@ -152,8 +152,8 @@
     <div class="article-title">ARTICLE 1 :</div>
     @if ($estAvenant)
         <p style="text-align: justify;">
-            Le présent Avenant modifie, sans novation, les dispositions du contrat de travail afférentes
-            à la rémunération, applicables à compter du {{ $dateEffetAvenant }}.
+            Le présent avenant modifie les stipulations du Contrat de Travail à durée Indéterminée relatives
+            à la rémunération et inclut une clause de mobilité. Il prend effet à compter du {{ $dateEffetAvenant }}.
         </p>
     @endif
     <p style="text-align: justify;">
