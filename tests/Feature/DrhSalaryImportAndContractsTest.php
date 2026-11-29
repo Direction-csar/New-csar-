@@ -580,23 +580,31 @@ class DrhSalaryImportAndContractsTest extends TestCase
         $this->assertSame('contrat-cdi', app(\App\Services\Drh\ContractService::class)->typeFor($p('202606')));
     }
 
-    public function test_cdi_header_is_avenant_except_four_2026_recruits(): void
+    public function test_cdi_is_avenant_with_effective_date_in_article_1(): void
     {
-        $render = fn (string $m) => view('admin.drh.documents.contrat_cdi', [
+        $render = fn (string $m) => html_entity_decode(view('admin.drh.documents.contrat_cdi', [
             'personnel' => new Personnel(['prenoms_nom' => 'Awa FICTIVE', 'matricule' => $m, 'sexe' => 'Feminin']),
-        ])->render();
+        ])->render(), ENT_QUOTES);
 
-        foreach (['099001', '020142'] as $m) {
-            $html = $render($m);
+        $attendus = [
+            '099001' => '1er janvier 2026',
+            '020142' => '1er janvier 2026',
+            '202609' => '2 novembre 2026',
+            '202608' => '2 novembre 2026',
+            '202610' => '2 novembre 2026',
+            '202507' => '2 mai 2026',
+            '202606' => '1er avril 2026',
+        ];
+        foreach ($attendus as $m => $date) {
+            $html = preg_replace('/\s+/', ' ', $render($m));
             $this->assertStringContainsString('AVENANT AU CONTRAT DE TRAVAIL', $html);
             $this->assertStringContainsString('A DUREE INDETERMINEE', $html);
             $this->assertStringContainsString('en sa qualité de Directeur Général', $html);
-        }
-        foreach (['202609', '202608', '202610', '202606'] as $m) {
-            $html = $render($m);
-            $this->assertStringNotContainsString('AVENANT', $html);
-            $this->assertStringContainsString('CONTRAT DE TRAVAIL', $html);
-            $this->assertStringContainsString('en sa qualité de Directeur Général', $html);
+            $this->assertStringContainsString(
+                "Le présent Avenant modifie, sans novation, les dispositions du contrat de travail afférentes à la rémunération, applicables à compter du {$date}.",
+                $html,
+                "Matricule {$m}"
+            );
         }
     }
 

@@ -6,10 +6,18 @@
     $money = function ($m) {
         return ($m !== null && $m !== '') ? number_format((float) $m, 0, ',', ' ') : '..........................';
     };
-    // Les 4 recrutements de 2026 (Faye DIENG, Cheikh Bou DIOP, THIAW, SALL) gardent un contrat ;
-    // tous les autres agents reçoivent un avenant à leur contrat à durée indéterminée.
-    $matriculesContrat = ['202609', '202608', '202610', '202606'];
-    $estAvenant = !in_array(trim((string) ($personnel->matricule ?? '')), $matriculesContrat, true);
+    // Tous les agents reçoivent un avenant ; la modification de la rémunération prend effet
+    // le 1er janvier 2026, sauf pour les agents ci-dessous (dates communiquées par la DRH).
+    $datesEffetAvenant = [
+        '202609' => '2026-11-02', // Mamadou Lamine Faye DIENG
+        '202608' => '2026-11-02', // Cheikh Bou DIOP
+        '202610' => '2026-11-02', // Youssouph THIAW
+        '202507' => '2026-05-02', // Mamadou Manou SEYE
+        '202606' => '2026-04-01', // Oumar Abdourahmane SALL
+    ];
+    $estAvenant = true;
+    $effet = \Carbon\Carbon::parse($datesEffetAvenant[trim((string) ($personnel->matricule ?? ''))] ?? '2026-01-01');
+    $dateEffetAvenant = ($effet->day === 1 ? '1er' : $effet->day) . ' ' . $effet->locale('fr')->translatedFormat('F Y');
     $nomComplet = $personnel->prenoms_nom ?? '';
     $parts = preg_split('/\s+/', trim($nomComplet));
     $nomFamille = count($parts) > 1 ? array_pop($parts) : $nomComplet;
@@ -142,6 +150,12 @@
     <p><strong>Il a été convenu ce qui suit :</strong></p>
 
     <div class="article-title">ARTICLE 1 :</div>
+    @if ($estAvenant)
+        <p style="text-align: justify;">
+            Le présent Avenant modifie, sans novation, les dispositions du contrat de travail afférentes
+            à la rémunération, applicables à compter du {{ $dateEffetAvenant }}.
+        </p>
+    @endif
     <p style="text-align: justify;">
         {{ $civilite }} <strong>{{ $nomComplet }}</strong>{{ empty($sansDiplome) ? ', titulaire ' . ($diplomeTexte !== '' ? $diplomeTexte : '……………………………') : '' }}, est
         {{ $engage }} {!! $rolePhrase !!} pour une durée indéterminée depuis le {{ $fmt($date_embauche ?? null) }}.
