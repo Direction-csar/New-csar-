@@ -18,6 +18,8 @@ use Tests\TestCase;
  */
 class StockOperationsCircuitTest extends TestCase
 {
+    use \Tests\Feature\Concerns\StockCircuitSchema;
+
     protected User $dg;
     protected User $dtl;
     protected User $inspecteur;
@@ -38,6 +40,19 @@ class StockOperationsCircuitTest extends TestCase
             'name' => 'Magasin Central', 'region' => 'Dakar',
             'capacity' => 1000, 'current_stock' => 0,
             'status' => 'active', 'is_active' => true,
+        ]);
+
+        // Catalogue officiel : les nouvelles opérations exigent un produit
+        // actif du catalogue (création automatique interdite).
+        \App\Models\Product::create([
+            'name' => 'Riz', 'category' => 'Céréales', 'unit' => 'kg',
+            'description' => json_encode(['formats_kg' => [25, 50]]),
+            'is_active' => true,
+        ]);
+        \App\Models\Product::create([
+            'name' => 'Huile', 'category' => 'Huiles', 'unit' => 'L',
+            'description' => json_encode(['formats_l' => [5, 20]]),
+            'is_active' => true,
         ]);
         $this->magasinier->warehouse_id = $this->warehouse->id;
         $this->magasinier->save();
@@ -72,181 +87,6 @@ class StockOperationsCircuitTest extends TestCase
         $user->role = $role;
         $user->save();
         return $user->refresh();
-    }
-
-    private function createSchema(): void
-    {
-        foreach (['inspector_warehouse_assignments', 'stock_operations', 'stock_movements', 'warehouses', 'products', 'stocks', 'users', 'audit_logs', 'notifications', 'personal_access_tokens'] as $t) {
-            Schema::dropIfExists($t);
-        }
-
-        Schema::create('users', function (Blueprint $t) {
-            $t->id();
-            $t->string('name');
-            $t->string('email')->unique();
-            $t->timestamp('email_verified_at')->nullable();
-            $t->string('password')->nullable();
-            $t->string('role')->default('agent');
-            $t->unsignedBigInteger('role_id')->nullable();
-            $t->boolean('is_active')->default(true);
-            $t->unsignedBigInteger('warehouse_id')->nullable();
-            $t->timestamp('last_activity')->nullable();
-            $t->rememberToken();
-            $t->timestamps();
-        });
-
-        Schema::create('warehouses', function (Blueprint $t) {
-            $t->id();
-            $t->string('name');
-            $t->string('address')->nullable();
-            $t->string('region')->nullable();
-            $t->string('city')->nullable();
-            $t->decimal('latitude', 10, 7)->nullable();
-            $t->decimal('longitude', 10, 7)->nullable();
-            $t->decimal('capacity', 15, 2)->nullable();
-            $t->decimal('current_stock', 15, 2)->nullable();
-            $t->string('status')->nullable();
-            $t->boolean('is_active')->default(true);
-            $t->timestamps();
-        });
-
-        Schema::create('inspector_warehouse_assignments', function (Blueprint $t) {
-            $t->id();
-            $t->unsignedBigInteger('inspector_id');
-            $t->unsignedBigInteger('warehouse_id');
-            $t->unsignedBigInteger('assigned_by')->nullable();
-            $t->string('note')->nullable();
-            $t->boolean('is_active')->default(true);
-            $t->timestamp('revoked_at')->nullable();
-            $t->unsignedBigInteger('revoked_by')->nullable();
-            $t->timestamps();
-            $t->unique(['inspector_id', 'warehouse_id']);
-        });
-
-        Schema::create('stock_operations', function (Blueprint $t) {
-            $t->id();
-            $t->string('reference')->unique();
-            $t->string('type');
-            $t->unsignedBigInteger('warehouse_id');
-            $t->unsignedBigInteger('destination_warehouse_id')->nullable();
-            $t->string('produit')->nullable();
-            $t->string('unite')->nullable();
-            $t->unsignedSmallInteger('format')->nullable();
-            $t->decimal('quantity_requested', 14, 2);
-            $t->decimal('quantity_requested_kg', 14, 2)->nullable();
-            $t->decimal('quantity_executed', 14, 2)->nullable();
-            $t->decimal('quantity_executed_kg', 14, 2)->nullable();
-            $t->text('instructions')->nullable();
-            $t->text('dtl_comment')->nullable();
-            $t->text('inspector_comment')->nullable();
-            $t->text('anomaly_report')->nullable();
-            $t->text('rejection_reason')->nullable();
-            $t->json('attachments')->nullable();
-            $t->string('status')->default('soumise');
-            $t->unsignedBigInteger('created_by');
-            $t->unsignedBigInteger('dtl_assigned_by')->nullable();
-            $t->timestamp('dtl_assigned_at')->nullable();
-            $t->unsignedBigInteger('assigned_inspector_id')->nullable();
-            $t->timestamp('inspector_transmitted_at')->nullable();
-            $t->unsignedBigInteger('assigned_magasinier_id')->nullable();
-            $t->unsignedBigInteger('executed_by')->nullable();
-            $t->timestamp('executed_at')->nullable();
-            $t->unsignedBigInteger('verified_by')->nullable();
-            $t->timestamp('verified_at')->nullable();
-            $t->timestamps();
-            $t->softDeletes();
-        });
-
-        Schema::create('stock_movements', function (Blueprint $t) {
-            $t->id();
-            $t->unsignedBigInteger('stock_id')->nullable();
-            $t->unsignedBigInteger('warehouse_id');
-            $t->string('type');
-            $t->decimal('quantity', 15, 2)->default(0);
-            $t->decimal('quantity_before', 15, 2)->nullable();
-            $t->decimal('quantity_after', 15, 2)->nullable();
-            $t->string('reason')->nullable();
-            $t->string('reference')->nullable();
-            $t->string('numero_transfert')->nullable();
-            $t->unsignedBigInteger('entrepot_destination_id')->nullable();
-            $t->string('raison_ajustement')->nullable();
-            $t->unsignedBigInteger('created_by')->nullable();
-            $t->text('metadata')->nullable();
-            $t->unsignedBigInteger('public_request_id')->nullable();
-            $t->unsignedBigInteger('request_mission_id')->nullable();
-            $t->unsignedBigInteger('stock_operation_id')->nullable();
-            $t->string('status')->default('draft');
-            $t->unsignedBigInteger('validated_by')->nullable();
-            $t->timestamp('validated_at')->nullable();
-            $t->text('rejection_reason')->nullable();
-            $t->timestamps();
-            $t->softDeletes();
-        });
-
-        Schema::create('products', function (Blueprint $t) {
-            $t->id();
-            $t->string('name');
-            $t->string('category')->nullable();
-            $t->string('unit')->nullable();
-            $t->text('description')->nullable();
-            $t->string('image')->nullable();
-            $t->boolean('is_active')->default(true);
-            $t->timestamps();
-        });
-
-        Schema::create('stocks', function (Blueprint $t) {
-            $t->id();
-            $t->unsignedBigInteger('warehouse_id')->nullable();
-            $t->string('item_name')->nullable();
-            $t->decimal('quantity', 15, 2)->default(0);
-            $t->date('expiry_date')->nullable();
-            $t->boolean('is_active')->default(true);
-            $t->timestamps();
-        });
-
-        Schema::create('audit_logs', function (Blueprint $t) {
-            $t->id();
-            $t->unsignedBigInteger('user_id')->nullable();
-            $t->string('action');
-            $t->string('level')->nullable();
-            $t->string('status')->nullable();
-            $t->string('model_type')->nullable();
-            $t->unsignedBigInteger('model_id')->nullable();
-            $t->text('description')->nullable();
-            $t->json('data')->nullable();
-            $t->json('old_values')->nullable();
-            $t->json('new_values')->nullable();
-            $t->string('ip_address')->nullable();
-            $t->string('user_agent')->nullable();
-            $t->timestamps();
-        });
-
-        Schema::create('personal_access_tokens', function (Blueprint $t) {
-            $t->id();
-            $t->morphs('tokenable');
-            $t->string('name');
-            $t->string('token', 64)->unique();
-            $t->text('abilities')->nullable();
-            $t->timestamp('last_used_at')->nullable();
-            $t->timestamp('expires_at')->nullable();
-            $t->timestamps();
-        });
-
-        Schema::create('notifications', function (Blueprint $t) {
-            $t->id();
-            $t->string('title')->nullable();
-            $t->text('message')->nullable();
-            $t->string('type')->nullable();
-            $t->string('icon')->nullable();
-            $t->boolean('read')->default(false);
-            $t->json('data')->nullable();
-            $t->unsignedBigInteger('user_id')->nullable();
-            $t->string('notifiable_type')->nullable();
-            $t->unsignedBigInteger('notifiable_id')->nullable();
-            $t->string('action_url')->nullable();
-            $t->timestamp('read_at')->nullable();
-            $t->timestamps();
-        });
     }
 
     private function createOperationViaService(): StockOperation
@@ -441,6 +281,7 @@ class StockOperationsCircuitTest extends TestCase
 
         $r = $svc->create($this->dg, [
             'type' => 'exit', 'warehouse_id' => $this->warehouse->id,
+            'produit' => 'Riz', 'unite' => 'kg', 'format' => 50,
             'quantity_requested' => 500,
         ]);
         $op = $r['operation'];
@@ -750,7 +591,7 @@ class StockOperationsCircuitTest extends TestCase
             'warehouse_id' => $this->warehouse->id,
             'theoretical_sacs' => 100,
             'actual_sacs' => 92,
-            'label' => 'Inventaire annuel',
+            'label' => 'Riz [50kg] — Inventaire annuel',
             'movement_date' => '2026-11-25',
         ]);
         $this->assertTrue($r['ok'], $r['message'] ?? '');
@@ -839,5 +680,176 @@ class StockOperationsCircuitTest extends TestCase
         $this->assertTrue($r2['duplicate']);
         $this->assertSame(1, StockMovement::where('reference', 'IDEM-1')->count());
         $this->assertEquals(100, $stock->balance($this->warehouse->id)['sacs']);
+    }
+
+    // ==================================================================
+    // Catalogue produits — traçabilité et contrôles obligatoires
+    // ==================================================================
+
+    public function test_operation_without_product_rejected(): void
+    {
+        $svc = app(\App\Services\Magasin\StockOperationService::class);
+        $r = $svc->create($this->dg, [
+            'type' => 'exit',
+            'warehouse_id' => $this->warehouse->id,
+            'quantity_requested' => 5,
+        ]);
+        $this->assertFalse($r['ok']);
+        $this->assertStringContainsString('produit', mb_strtolower($r['message']));
+    }
+
+    public function test_unknown_product_id_rejected(): void
+    {
+        $svc = app(\App\Services\Magasin\StockOperationService::class);
+        $r = $svc->create($this->dg, [
+            'type' => 'exit',
+            'warehouse_id' => $this->warehouse->id,
+            'product_id' => 999999,
+            'quantity_requested' => 5,
+        ]);
+        $this->assertFalse($r['ok']);
+        $this->assertStringContainsString('inexistant', $r['message']);
+    }
+
+    public function test_inactive_product_rejected(): void
+    {
+        $inactive = \App\Models\Product::create([
+            'name' => 'Produit Retiré', 'category' => 'Divers', 'unit' => 'kg',
+            'is_active' => false,
+        ]);
+        $svc = app(\App\Services\Magasin\StockOperationService::class);
+        $r = $svc->create($this->dg, [
+            'type' => 'exit',
+            'warehouse_id' => $this->warehouse->id,
+            'product_id' => $inactive->id,
+            'quantity_requested' => 5,
+        ]);
+        $this->assertFalse($r['ok']);
+        $this->assertStringContainsString('inactif', $r['message']);
+    }
+
+    public function test_product_id_persisted_through_full_circuit(): void
+    {
+        $riz = \App\Models\Product::where('name', 'Riz')->first();
+        $svc = app(\App\Services\Magasin\StockOperationService::class);
+
+        // DG : instruction avec l'identifiant réel du produit
+        $r = $svc->create($this->dg, [
+            'type' => 'exit',
+            'warehouse_id' => $this->warehouse->id,
+            'product_id' => $riz->id,
+            'format' => 50,
+            'quantity_requested' => 10,
+        ]);
+        $this->assertTrue($r['ok'], $r['message'] ?? '');
+        $op = $r['operation'];
+        $this->assertSame($riz->id, (int) $op->product_id);
+        $this->assertSame('Riz', $op->produit); // libellé historique conservé
+        $this->assertSame('kg', $op->unite);    // unité officielle du catalogue
+
+        // DTL → Inspecteur → Magasinier : même identifiant conservé
+        $svc->assignInspector($this->dtl, $op->id, $this->inspecteur->id);
+        $svc->transmitToMagasinier($this->inspecteur, $op->id, $this->magasinier->id);
+        $exec = $svc->execute($this->magasinier, $op->id, ['quantity_executed' => 10]);
+        $this->assertTrue($exec['ok'], $exec['message'] ?? '');
+
+        $movement = StockMovement::where('stock_operation_id', $op->id)->first();
+        $this->assertNotNull($movement);
+        $this->assertSame($riz->id, (int) $movement->product_id);
+    }
+
+    public function test_free_text_unknown_product_rejected_in_movement(): void
+    {
+        $stock = app(\App\Services\Magasin\WarehouseStockService::class);
+        $r = $stock->recordMovement($this->magasinier, $this->movementData('entry', 5, [
+            'label' => 'Poudre imaginaire [10kg] — test',
+        ]));
+        $this->assertFalse($r['ok']);
+        $this->assertStringContainsString('inconnu', mb_strtolower($r['message']));
+    }
+
+    public function test_unauthorized_format_rejected(): void
+    {
+        // Riz n'autorise que 25kg et 50kg dans le catalogue de test
+        $stock = app(\App\Services\Magasin\WarehouseStockService::class);
+        $r = $stock->recordMovement($this->magasinier, $this->movementData('entry', 5, [
+            'label' => 'Riz [10kg] — format non autorisé',
+        ]));
+        $this->assertFalse($r['ok']);
+        $this->assertStringContainsString('non autorisé', mb_strtolower($r['message']));
+    }
+
+    public function test_legacy_exact_label_resolves_to_product_id(): void
+    {
+        // Compatibilité transitoire : un ancien libellé exact « Riz [50kg] »
+        // est résolu vers le produit officiel — sans création automatique.
+        $riz = \App\Models\Product::where('name', 'Riz')->first();
+        $stock = app(\App\Services\Magasin\WarehouseStockService::class);
+        $r = $stock->recordMovement($this->magasinier, $this->movementData('entry', 5, [
+            'client_ref' => 'LEGACY-1',
+        ]));
+        $this->assertTrue($r['ok'], $r['message'] ?? '');
+        $m = StockMovement::where('reference', 'LEGACY-1')->first();
+        $this->assertSame($riz->id, (int) $m->product_id);
+    }
+
+    public function test_explicit_product_id_in_movement(): void
+    {
+        $riz = \App\Models\Product::where('name', 'Riz')->first();
+        $stock = app(\App\Services\Magasin\WarehouseStockService::class);
+        $r = $stock->recordMovement($this->magasinier, $this->movementData('entry', 5, [
+            'product_id' => $riz->id,
+            'format' => 50,
+            'client_ref' => 'PID-1',
+        ]));
+        $this->assertTrue($r['ok'], $r['message'] ?? '');
+        $m = StockMovement::where('reference', 'PID-1')->first();
+        $this->assertSame($riz->id, (int) $m->product_id);
+    }
+
+    public function test_stock_isolated_per_product(): void
+    {
+        // Le stock initial est 100 Riz [50kg]. Une sortie d'huile doit être
+        // refusée même si le solde global du magasin est largement suffisant :
+        // une entrée de riz ne doit jamais modifier le stock d'huile.
+        $stock = app(\App\Services\Magasin\WarehouseStockService::class);
+        $r = $stock->recordMovement($this->magasinier, $this->movementData('exit', 5, [
+            'label' => 'Huile [20L] — sortie impossible',
+            'kg' => 100,
+        ]));
+        $this->assertFalse($r['ok']);
+        $this->assertStringContainsString('insuffisant', mb_strtolower($r['message']));
+    }
+
+    public function test_stock_status_returns_official_product_ids(): void
+    {
+        $riz = \App\Models\Product::where('name', 'Riz')->first();
+        $stock = app(\App\Services\Magasin\WarehouseStockService::class);
+        $status = $stock->stockStatus($this->warehouse->id);
+        $row = collect($status['products'])->firstWhere('product_name', 'Riz');
+        $this->assertNotNull($row);
+        // Le mouvement initial vérifié est rattaché au produit officiel
+        // par correspondance exacte de nom (rétrocompatibilité).
+        $this->assertSame($riz->id, (int) $row['product_id']);
+        $this->assertEquals(100, $row['total_sacs']);
+    }
+
+    public function test_products_endpoint_only_active_with_formats(): void
+    {
+        $stock = app(\App\Services\Magasin\WarehouseStockService::class);
+        \App\Models\Product::create([
+            'name' => 'Produit Désactivé', 'category' => 'Divers', 'unit' => 'kg',
+            'is_active' => false,
+        ]);
+        $products = $stock->products();
+        $names = array_column($products, 'name');
+        $this->assertContains('Riz', $names);
+        $this->assertContains('Huile', $names);
+        $this->assertNotContains('Produit Désactivé', $names);
+
+        $riz = collect($products)->firstWhere('name', 'Riz');
+        $this->assertSame('kg', $riz['unit']);
+        $this->assertContains(50.0, array_map('floatval', $riz['formats_kg']));
+        $this->assertNotNull($riz['id']);
     }
 }

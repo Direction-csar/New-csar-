@@ -70,6 +70,12 @@ class DgPortalTest extends TestCase
                     'last_movement_at' => null, 'products' => [['name' => 'Sucre', 'format' => 25, 'unit' => 'kg', 'contenants' => 130, 'quantite' => 3250]]]],
                 'totals' => [['name' => 'Sucre', 'unit' => 'kg', 'quantite' => 3250, 'contenants' => 130]],
                 'recent' => [],
+                'operations' => ['en_cours' => 0, 'mouvements_en_attente' => 0, 'derniers_en_attente' => []],
+                'kpi' => ['stock_total_contenants' => 130, 'magasins' => 1, 'produits_actifs' => 1, 'regions_couvertes' => 1,
+                    'entrees_mois' => 0, 'sorties_mois' => 0, 'operations_en_attente' => 0, 'alertes_critiques' => 0],
+                'regions' => [['region' => 'Dakar', 'magasins' => 1, 'produits_count' => 1, 'kg' => 3250, 'l' => 0,
+                    'contenants' => 130, 'entrees' => 0, 'sorties' => 0, 'last_movement_at' => null, 'alerte' => 'normal']],
+                'series' => ['labels' => [], 'entrees' => [], 'sorties' => []],
             ]);
         });
 

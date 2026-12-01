@@ -157,6 +157,8 @@ class WarehouseKeeperApiTest extends TestCase
             $t->unsignedBigInteger('public_request_id')->nullable();
             $t->unsignedBigInteger('request_mission_id')->nullable();
             $t->unsignedBigInteger('stock_operation_id')->nullable();
+            $t->unsignedBigInteger('product_id')->nullable();
+            $t->string('produit')->nullable();
             $t->string('status')->nullable();
             $t->unsignedBigInteger('validated_by')->nullable();
             $t->timestamp('validated_at')->nullable();
@@ -363,8 +365,14 @@ class WarehouseKeeperApiTest extends TestCase
         $r = $this->postEntry($this->whA->id, 'Riz Test [25kg]', 40, 1000, 'T-ENTRY-1');
         $r->assertStatus(201);
 
+        // Traçabilité persistée : product_id ET colonne legacy « produit »
+        $saved = StockMovement::where('reference', 'T-ENTRY-1')->first();
+        $riz = Product::where('name', 'Riz Test')->first();
+        $this->assertSame((int) $riz->id, (int) $saved->product_id);
+        $this->assertSame('Riz Test', $saved->produit);
+
         // L'entrée est 'en_attente' : invisible du stock officiel
-        $this->assertSame('en_attente', StockMovement::where('reference', 'T-ENTRY-1')->first()->status);
+        $this->assertSame('en_attente', $saved->status);
         $pending = $this->getJson('/api/warehouse/v1/stock-status?warehouse_id=' . $this->whA->id)->json('products');
         $this->assertSame(0.0, (float) ($pending[0]['total_sacs'] ?? 0));
 
@@ -530,6 +538,16 @@ class WarehouseKeeperApiTest extends TestCase
         ])->assertStatus(201);
         $this->assertNotNull($r->json('numero_transfert'));
 
+        // Traçabilité : les DEUX jambes portent le même product_id officiel
+        // et le nom legacy « produit » (compatibilité rapports).
+        $riz = Product::where('name', 'Riz Test')->first();
+        $legs = StockMovement::where('reference', 'TRF-TEST-1')->orWhere('reference', 'TRF-TEST-1-IN')->get();
+        $this->assertCount(2, $legs);
+        foreach ($legs as $leg) {
+            $this->assertSame((int) $riz->id, (int) $leg->product_id);
+            $this->assertSame('Riz Test', $leg->produit);
+        }
+
         // Les deux jambes sont 'en_attente' : le stock officiel ne bouge pas
         // (source toujours 20, destination toujours 0)
         $this->assertSame(2, StockMovement::where('status', 'en_attente')->count());
@@ -619,25 +637,41 @@ class WarehouseKeeperApiTest extends TestCase
         // L'inventaire se réfère au stock officiel : l'entrée doit être vérifiée
         $this->verifyAllPending();
 
+        // Inventaire PAR PRODUIT (catalogue officiel) : l'écart porte sur
+        // le stock officiel du produit/format, pas le solde global du magasin.
         // Écart négatif : compté 18 au lieu de 20 (reste 'en_attente')
         $this->postJson('/api/warehouse/v1/inventory', [
             'warehouse_id' => $this->whA->id,
             'movement_date' => '2026-10-20',
-            'label' => 'Inventaire test',
+            'label' => 'Riz Test [25kg] — Inventaire',
             'theoretical_sacs' => 20,
             'actual_sacs' => 18,
         ])->assertStatus(201)->assertJson(['difference_sacs' => -2]);
 
-        // Écart positif : compté 25
+        // Écart positif : compté 25 — le premier ajustement reste 'en_attente',
+        // donc le stock officiel du produit est toujours 20.
         $this->postJson('/api/warehouse/v1/inventory', [
             'warehouse_id' => $this->whA->id,
             'movement_date' => '2026-10-20',
-            'label' => 'Inventaire test 2',
+            'label' => 'Riz Test [25kg] — Inventaire 2',
             'theoretical_sacs' => 18,
             'actual_sacs' => 25,
-        ])->assertStatus(201)->assertJson(['difference_sacs' => 7]);
+        ])->assertStatus(201)->assertJson(['difference_sacs' => 5]);
 
         $this->assertSame(2, StockMovement::where('type', 'adjustment')->count());
+
+        // Traçabilité : l'inventaire porte le product_id officiel, le nom
+        // legacy et comparaît bien contre le stock DU PRODUIT (metadata).
+        $riz = Product::where('name', 'Riz Test')->first();
+        $adj = StockMovement::where('type', 'adjustment')->orderBy('id')->get();
+        foreach ($adj as $a) {
+            $this->assertSame((int) $riz->id, (int) $a->product_id);
+            $this->assertSame('Riz Test', $a->produit);
+        }
+        $meta = json_decode($adj->first()->metadata, true);
+        $this->assertSame((int) $riz->id, (int) $meta['product_id']);
+        $this->assertSame(25.0, (float) $meta['format']);
+        $this->assertSame(20.0, (float) $meta['official_sacs']);
     }
 
     /** 12. Magasinier non rattaché → 403 */

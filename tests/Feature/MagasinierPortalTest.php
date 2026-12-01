@@ -206,15 +206,15 @@ class MagasinierPortalTest extends TestCase
     public function test_stock_sheet_and_movement_creation(): void
     {
         $this->actingAs($this->magasinier, 'magasinier');
-        \App\Models\Product::create(['name' => 'Riz brisé', 'unit' => 'kg', 'category' => 'Céréales', 'is_active' => 1]);
-        \App\Models\Product::create(['name' => 'Huile', 'unit' => 'Litres', 'category' => 'Huiles', 'is_active' => 1]);
+        $riz = \App\Models\Product::create(['name' => 'Riz brisé', 'unit' => 'kg', 'category' => 'Céréales', 'is_active' => 1]);
+        $huile = \App\Models\Product::create(['name' => 'Huile', 'unit' => 'Litres', 'category' => 'Huiles', 'is_active' => 1]);
 
         $this->get(route('magasinier.warehouses.show', $this->warehouse->id))->assertOk();
         $this->get(route('magasinier.mouvements.create', $this->warehouse->id))
             ->assertOk()->assertSee('Huile')->assertSee('Format du contenant');
 
         $this->post(route('magasinier.mouvements.store', $this->warehouse->id), [
-            'movement_date' => '2026-11-14', 'label' => 'Réception huile', 'product' => 'Huile',
+            'movement_date' => '2026-11-14', 'label' => 'Réception huile', 'product' => $huile->id,
             'format' => 20, 'movement_type' => 'entry', 'sacs' => 10, 'kg' => 200,
         ])->assertRedirect();
         $this->assertDatabaseHas('stock_movements', ['reason' => 'Huile [20L] — Réception huile']);
@@ -222,7 +222,7 @@ class MagasinierPortalTest extends TestCase
         $this->post(route('magasinier.mouvements.store', $this->warehouse->id), [
             'movement_date' => '2026-11-14',
             'label' => 'Réception test riz',
-            'product' => 'Riz brisé',
+            'product' => $riz->id,
             'format' => 25,
             'movement_type' => 'entry',
             'sacs' => 50,
@@ -252,11 +252,11 @@ class MagasinierPortalTest extends TestCase
     public function test_exit_blocked_when_insufficient_stock(): void
     {
         $this->actingAs($this->magasinier, 'magasinier');
-        \App\Models\Product::create(['name' => 'Riz brisé', 'unit' => 'kg', 'is_active' => 1]);
+        $riz = \App\Models\Product::create(['name' => 'Riz brisé', 'unit' => 'kg', 'is_active' => 1]);
 
         $this->post(route('magasinier.mouvements.store', $this->warehouse->id), [
             'movement_date' => '2026-11-14',
-            'label' => 'Sortie excessive', 'product' => 'Riz brisé', 'format' => 25,
+            'label' => 'Sortie excessive', 'product' => $riz->id, 'format' => 25,
             'movement_type' => 'exit',
             'sacs' => 9999,
             'kg' => 9999,
@@ -323,7 +323,8 @@ class MagasinierPortalTest extends TestCase
     {
         $this->importerSituation();
         $this->actingAs($this->magasinier, 'magasinier');
-        $base = ['movement_date' => '2026-11-23', 'label' => 'Distribution', 'product' => 'Sucre', 'format' => 25, 'movement_type' => 'exit', 'kg' => 25];
+        $sucreId = \App\Models\Product::where('name', 'Sucre')->firstOrFail()->id;
+        $base = ['movement_date' => '2026-11-23', 'label' => 'Distribution', 'product' => $sucreId, 'format' => 25, 'movement_type' => 'exit', 'kg' => 25];
 
         // 131 sacs de sucre alors qu'il y en a 130 (même si le riz est abondant) : refusé.
         $this->post(route('magasinier.mouvements.store', $this->warehouse->id), $base + ['sacs' => 131])->assertSessionHas('error');
