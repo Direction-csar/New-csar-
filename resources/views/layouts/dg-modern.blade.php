@@ -61,7 +61,7 @@
         /* Sidebar Modern */
         .sidebar {
             background: var(--navy);
-            min-height: 100vh;
+            height: 100vh;
             position: fixed;
             top: 0;
             left: 0;
@@ -69,6 +69,8 @@
             z-index: 1000;
             transition: var(--transition);
             box-shadow: 2px 0 12px rgba(15, 39, 65, 0.15);
+            display: flex;
+            flex-direction: column;
         }
 
         .sidebar.collapsed {
@@ -76,9 +78,10 @@
         }
 
         .sidebar-header {
-            padding: 2rem 1.5rem;
+            padding: 1.25rem 1.5rem;
             border-bottom: 1px solid rgba(255,255,255,0.1);
             background: rgba(255,255,255,0.05);
+            flex-shrink: 0;
         }
 
         .logo {
@@ -107,6 +110,101 @@
 
         .sidebar-menu {
             padding: 1rem 0;
+            flex: 1 1 auto;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.25) transparent;
+        }
+
+        .sidebar-menu::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .sidebar-menu::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .sidebar-menu::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.22);
+            border-radius: 99px;
+        }
+
+        .sidebar-menu::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.4);
+        }
+
+        /* Pied de sidebar : profil + deconnexion, toujours visible */
+        .sidebar-footer {
+            flex-shrink: 0;
+            border-top: 1px solid rgba(255,255,255,0.12);
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(0,0,0,0.15);
+        }
+
+        .sidebar-footer .sf-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #1D4ED8, #3B82F6);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        .sidebar-footer .sf-user {
+            flex: 1;
+            min-width: 0;
+            line-height: 1.25;
+        }
+
+        .sidebar-footer .sf-user b {
+            display: block;
+            color: #fff;
+            font-size: 0.82rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sidebar-footer .sf-user small {
+            color: rgba(255,255,255,0.6);
+            font-size: 0.7rem;
+        }
+
+        .sidebar-footer .sf-logout {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            flex-shrink: 0;
+        }
+
+        .sidebar-footer .sf-logout:hover {
+            background: var(--danger-color, #e53e3e);
+        }
+
+        .sidebar.collapsed .sidebar-footer .sf-user {
+            display: none;
+        }
+
+        .sidebar.collapsed .sidebar-footer {
+            justify-content: center;
+            padding: 0.85rem 0.5rem;
         }
 
         .menu-item {
@@ -628,13 +726,6 @@
                 </div>
 
                 <div class="menu-item">
-                    <a href="{{ route('dg.stocks.index') }}" class="menu-link {{ request()->routeIs('dg.stocks.*') ? 'active' : '' }}">
-                        <i class="fas fa-boxes"></i>
-                        <span>Stocks</span>
-                    </a>
-                </div>
-
-                <div class="menu-item">
                     <a href="{{ route('dg.personnel.index') }}" class="menu-link {{ request()->routeIs('dg.personnel.*') ? 'active' : '' }}">
                         <i class="fas fa-users"></i>
                         <span>Personnel</span>
@@ -669,6 +760,17 @@
                     </a>
                 </div>
             </nav>
+
+            <div class="sidebar-footer">
+                <div class="sf-avatar">{{ strtoupper(mb_substr(auth()->user()->name ?? 'DG', 0, 2)) }}</div>
+                <div class="sf-user">
+                    <b>{{ auth()->user()->name ?? 'Direction Générale' }}</b>
+                    <small>Direction Générale</small>
+                </div>
+                <button type="button" class="sf-logout" title="Déconnexion" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
         </div>
 
         <!-- Main Content -->
@@ -684,29 +786,57 @@
                     </div>
 
                     <div class="d-flex align-items-center gap-3">
-                        <!-- Notifications -->
-                        @php $notifs = $dgNotifications ?? ['items' => [], 'total' => 0]; @endphp
+                        <!-- Notifications — flux réel en base, rafraîchi automatiquement -->
                         <div class="dropdown">
-                            <button class="btn btn-outline-primary btn-sm position-relative" data-bs-toggle="dropdown" aria-label="Notifications">
+                            <button class="btn btn-outline-primary btn-sm position-relative" data-bs-toggle="dropdown" aria-label="Notifications" id="dgNotifBell">
                                 <i class="fas fa-bell"></i>
-                                @if(($notifs['total'] ?? 0) > 0)
-                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                                        {{ $notifs['total'] }}
-                                    </span>
-                                @endif
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="dgNotifBadge" style="display:none">0</span>
                             </button>
-                            <div class="dropdown-menu dropdown-menu-end" style="min-width: 300px;">
-                                <h6 class="dropdown-header">Notifications</h6>
-                                @forelse($notifs['items'] ?? [] as $item)
-                                    <a class="dropdown-item d-flex align-items-start py-2" href="{{ $item['url'] }}">
-                                        <i class="fas {{ $item['icon'] }} me-2 mt-1 text-{{ $item['level'] === 'danger' ? 'danger' : 'warning' }}"></i>
-                                        <span class="small">{{ $item['label'] }}</span>
-                                    </a>
-                                @empty
-                                    <div class="dropdown-item-text text-muted small">Aucune notification</div>
-                                @endforelse
+                            <div class="dropdown-menu dropdown-menu-end" style="min-width: 340px; max-width: 92vw;" id="dgNotifMenu">
+                                <div class="dropdown-header d-flex justify-content-between align-items-center">
+                                    <span>Notifications</span>
+                                    <a href="{{ route('dg.notifications.index') }}" class="small text-decoration-none">Tout voir</a>
+                                </div>
+                                <div id="dgNotifList" style="max-height: 360px; overflow-y: auto;">
+                                    <div class="dropdown-item-text text-muted small text-center py-3">
+                                        <i class="fas fa-circle-notch fa-spin"></i> Chargement…
+                                    </div>
+                                </div>
                             </div>
                         </div>
+                        <script>
+                        (function () {
+                            var feedUrl = @json(route('dg.notifications.feed'));
+                            var openBase = @json(url('dg/notifications'));
+                            var badge = document.getElementById('dgNotifBadge');
+                            var list = document.getElementById('dgNotifList');
+                            function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+                            function render(data) {
+                                var count = data.unread_count || 0;
+                                badge.style.display = count > 0 ? 'inline-block' : 'none';
+                                badge.textContent = count > 99 ? '99+' : count;
+                                if (!data.notifications || !data.notifications.length) {
+                                    list.innerHTML = '<div class="dropdown-item-text text-muted small text-center py-4"><i class="fas fa-bell-slash d-block mb-2" style="font-size:1.4rem;opacity:.4"></i>Aucune notification</div>';
+                                    return;
+                                }
+                                list.innerHTML = data.notifications.map(function (n) {
+                                    return '<a class="dropdown-item d-flex align-items-start py-2" href="' + openBase + '/' + n.id + '/open" style="white-space:normal;' + (n.read ? 'opacity:.65' : 'background:#f0f7fd') + '">' +
+                                        '<i class="fas ' + esc(n.icon || 'fa-bell') + ' me-2 mt-1" style="color:' + (n.read ? '#6c757d' : '#1D4ED8') + '"></i>' +
+                                        '<span class="small flex-grow-1"><strong>' + esc(n.title) + '</strong><br><span class="text-muted">' + esc(n.message) + '</span><br><small class="text-muted">' + esc(n.time_ago || '') + '</small></span>' +
+                                        (n.read ? '' : '<span class="ms-1 mt-1 rounded-circle" style="width:8px;height:8px;background:#1D4ED8;flex-shrink:0"></span>') +
+                                    '</a>';
+                                }).join('');
+                            }
+                            function refresh() {
+                                fetch(feedUrl, { headers: { 'Accept': 'application/json' } })
+                                    .then(function (r) { return r.ok ? r.json() : null; })
+                                    .then(function (d) { if (d) render(d); })
+                                    .catch(function () {});
+                            }
+                            refresh();
+                            setInterval(refresh, 30000);
+                        })();
+                        </script>
 
                         <!-- User Menu -->
                         <div class="dropdown">

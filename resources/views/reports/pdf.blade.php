@@ -23,6 +23,12 @@
 <body>
 <div class="head">
     <table><tr>
+        <td style="width:64px;vertical-align:middle">
+            @php $logoPath = public_path('images/csar-logo-vectoriel-01.png'); @endphp
+            @if(is_file($logoPath))
+                <img src="{{ $logoPath }}" alt="Logo CSAR" style="width:54px;height:auto">
+            @endif
+        </td>
         <td>
             <div class="inst">Commissariat à la Sécurité Alimentaire et à la Résilience</div>
             <div class="csar">République du Sénégal — {{ $portalLabel }}</div>

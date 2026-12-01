@@ -14,8 +14,8 @@
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
             <a href="{{ route('dg.stock-operations.create') }}" class="btn btn-orange"><i class="fas fa-plus"></i> Créer une instruction</a>
-            <a href="{{ route('dg.stock-operations.index') }}" class="btn btn-ghost" style="border-color:rgba(255,255,255,.3);color:#fff"><i class="fas fa-list"></i> Opérations</a>
-            <a href="{{ route('dg.map') }}" class="btn btn-ghost" style="border-color:rgba(255,255,255,.3);color:#fff"><i class="fas fa-map-marked-alt"></i> Carte</a>
+            <a href="{{ route('dg.stock-operations.index') }}" class="btn btn-ghost-light"><i class="fas fa-list"></i> Opérations</a>
+            <a href="{{ route('dg.map') }}" class="btn btn-ghost-light"><i class="fas fa-map-marked-alt"></i> Carte</a>
         </div>
     </div>
 </div>

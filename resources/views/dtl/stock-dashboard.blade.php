@@ -14,8 +14,8 @@
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
             <a href="{{ route('dtl.stock-operations.index') }}" class="btn btn-orange"><i class="fas fa-list"></i> Instructions reçues</a>
-            <a href="{{ route('dtl.inspector-assignments.index') }}" class="btn btn-ghost" style="border-color:rgba(255,255,255,.3);color:#fff"><i class="fas fa-user-check"></i> Affecter un inspecteur</a>
-            <a href="{{ route('dtl.stock-staff.index') }}" class="btn btn-ghost" style="border-color:rgba(255,255,255,.3);color:#fff"><i class="fas fa-users"></i> Personnel stock</a>
+            <a href="{{ route('dtl.inspector-assignments.index') }}" class="btn btn-ghost-light"><i class="fas fa-user-check"></i> Affecter un inspecteur</a>
+            <a href="{{ route('dtl.stock-staff.index') }}" class="btn btn-ghost-light"><i class="fas fa-users"></i> Personnel stock</a>
         </div>
     </div>
 </div>

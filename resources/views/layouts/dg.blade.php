@@ -428,13 +428,6 @@
             </div>
 
             <div class="menu-item">
-                <a href="{{ route('dg.stocks.index') }}" class="menu-link {{ request()->routeIs('dg.stocks.*') ? 'active' : '' }}">
-                    <i class="fas fa-boxes"></i>
-                    <span>Stocks</span>
-                </a>
-            </div>
-
-            <div class="menu-item">
                 <a href="{{ route('dg.personnel.index') }}" class="menu-link {{ request()->routeIs('dg.personnel.*') ? 'active' : '' }}">
                     <i class="fas fa-user-tie"></i>
                     <span>Personnel</span>

@@ -586,7 +586,7 @@
                         <i class="fas fa-bell me-2 text-danger"></i>
                         Alertes de stock
                     </h6>
-                    <a href="{{ route('dg.stocks.index') }}" class="btn btn-outline-danger btn-sm">Stocks</a>
+                    <a href="{{ route('dg.situation-stocks.index') }}" class="btn btn-outline-danger btn-sm">Stocks</a>
                 </div>
                 @php $alerts = $dashboard['stockAlerts'] ?? null; @endphp
                 @if($alerts === null)
@@ -612,7 +612,7 @@
                         </div>
                     @endforeach
                     @if(($k['stock_alerts'] ?? 0) > $alerts->count())
-                        <a href="{{ route('dg.stocks.index') }}" class="small">+ {{ $k['stock_alerts'] - $alerts->count() }} autre(s) alerte(s)</a>
+                        <a href="{{ route('dg.situation-stocks.index') }}" class="small">+ {{ $k['stock_alerts'] - $alerts->count() }} autre(s) alerte(s)</a>
                     @endif
                 @else
                     <div class="text-center py-4">

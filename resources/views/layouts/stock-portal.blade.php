@@ -19,8 +19,9 @@
     $portal = $portal ?? $direction ?? 'dtl';
     $portalLabel = $portalLabel ?? $directionLabel ?? match($portal) {
         'dg' => 'Direction Générale',
-        'inspecteur' => 'Gestion du contrôle',
+        'inspecteur' => 'Portail Inspecteur',
         'magasinier' => 'Portail Magasinier',
+        'controle' => 'Gestion du contrôle',
         default => 'DTL — Pilotage',
     };
     $currentRoute = request()->route()?->getName() ?? '';
@@ -39,6 +40,7 @@
         <a class="sb-link {{ $currentRoute === $dashboardRoute || str_ends_with($currentRoute, '.dashboard') ? 'active' : '' }}" href="{{ route($dashboardRoute) }}">
             <i class="fas fa-tachometer-alt"></i><span class="lbl">Tableau de bord</span>
         </a>
+        @if($portal !== 'inspecteur' && Route::has($portal . '.stock-operations.index'))
         <a class="sb-link {{ str_contains($currentRoute, 'stock-operations.index') || str_contains($currentRoute, 'stock-operations.show') || str_contains($currentRoute, 'stock-operations.create') ? 'active' : '' }}" href="{{ route($portal . '.stock-operations.index') }}">
             <i class="fas fa-dolly"></i><span class="lbl">Opérations de stock</span>
         </a>
@@ -46,6 +48,7 @@
         <a class="sb-link {{ str_contains($currentRoute, 'stock-operations.pending') ? 'active' : '' }}" href="{{ route($portal . '.stock-operations.pending') }}">
             <i class="fas fa-clock"></i><span class="lbl">Mouvements en attente</span>
         </a>
+        @endif
         @endif
         @if($portal === 'dg')
         <div class="sb-section">Pilotage national</div>
@@ -71,8 +74,76 @@
             <i class="fas fa-inbox"></i><span class="lbl">Dossiers approuvés</span>
         </a>
         @endif
+        @elseif($portal === 'controle')
+        <div class="sb-section">Centralisation nationale</div>
+        @if(Route::has('controle.operations.index'))
+        <a class="sb-link {{ str_contains($currentRoute, 'controle.operations') ? 'active' : '' }}" href="{{ route('controle.operations.index') }}">
+            <i class="fas fa-stream"></i><span class="lbl">Suivi des instructions</span>
+        </a>
+        @endif
+        @if(Route::has('controle.inspections.index'))
+        <a class="sb-link {{ str_contains($currentRoute, 'inspections') ? 'active' : '' }}" href="{{ route('controle.inspections.index') }}">
+            <i class="fas fa-user-shield"></i><span class="lbl">Suivi des inspections</span>
+        </a>
+        @endif
+        @if(Route::has('controle.mouvements.index'))
+        <a class="sb-link {{ str_contains($currentRoute, 'mouvements') && !request('mtype') ? 'active' : '' }}" href="{{ route('controle.mouvements.index') }}">
+            <i class="fas fa-dolly"></i><span class="lbl">Mouvements de stock</span>
+        </a>
+        <a class="sb-link {{ request('mtype') === 'entree' ? 'active' : '' }}" href="{{ route('controle.mouvements.index') }}?mtype=entree">
+            <i class="fas fa-arrow-circle-down"></i><span class="lbl">Suivi des entrées</span>
+        </a>
+        <a class="sb-link {{ request('mtype') === 'sortie' ? 'active' : '' }}" href="{{ route('controle.mouvements.index') }}?mtype=sortie">
+            <i class="fas fa-arrow-circle-up"></i><span class="lbl">Suivi des sorties</span>
+        </a>
+        <a class="sb-link {{ request('mtype') === 'transfert' ? 'active' : '' }}" href="{{ route('controle.mouvements.index') }}?mtype=transfert">
+            <i class="fas fa-exchange-alt"></i><span class="lbl">Suivi des transferts</span>
+        </a>
+        <a class="sb-link {{ request('mtype') === 'ajustement' ? 'active' : '' }}" href="{{ route('controle.mouvements.index') }}?mtype=ajustement">
+            <i class="fas fa-clipboard-check"></i><span class="lbl">Inventaires &amp; ajustements</span>
+        </a>
+        @endif
+        @if(Route::has('controle.anomalies.index'))
+        <a class="sb-link {{ str_contains($currentRoute, 'anomalies') ? 'active' : '' }}" href="{{ route('controle.anomalies.index') }}">
+            <i class="fas fa-exclamation-triangle"></i><span class="lbl">Anomalies</span>
+        </a>
+        @endif
+        @if(Route::has('controle.historique.index'))
+        <a class="sb-link {{ str_contains($currentRoute, 'historique') ? 'active' : '' }}" href="{{ route('controle.historique.index') }}">
+            <i class="fas fa-history"></i><span class="lbl">Historique</span>
+        </a>
+        @endif
         @elseif($portal === 'inspecteur')
-        <div class="sb-section">Contrôle terrain</div>
+        <div class="sb-section">Gestion du contrôle</div>
+        @if(Route::has('inspecteur.stock-operations.index'))
+        <a class="sb-link {{ str_contains($currentRoute, 'stock-operations.index') && !request('status') ? 'active' : '' }}" href="{{ route('inspecteur.stock-operations.index') }}">
+            <i class="fas fa-tasks"></i><span class="lbl">Missions affectées</span>
+        </a>
+        <a class="sb-link {{ request('status') === 'a_transmettre' ? 'active' : '' }}" href="{{ route('inspecteur.stock-operations.index') }}?status=affectee_inspecteur">
+            <i class="fas fa-share-square"></i><span class="lbl">Instructions à transmettre</span>
+        </a>
+        @endif
+        @if(Route::has('inspecteur.stock-operations.pending'))
+        <a class="sb-link {{ str_contains($currentRoute, 'stock-operations.pending') ? 'active' : '' }}" href="{{ route('inspecteur.stock-operations.pending') }}">
+            <i class="fas fa-clipboard-check"></i><span class="lbl">Opérations à contrôler</span>
+        </a>
+        @endif
+        @if(Route::has('inspecteur.stock-operations.index'))
+        <a class="sb-link {{ request('status') === 'verifiee' ? 'active' : '' }}" href="{{ route('inspecteur.stock-operations.index') }}?status=verifiee">
+            <i class="fas fa-check-double"></i><span class="lbl">Opérations vérifiées</span>
+        </a>
+        <a class="sb-link {{ request('status') === 'rejetee' ? 'active' : '' }}" href="{{ route('inspecteur.stock-operations.index') }}?status=rejetee">
+            <i class="fas fa-times-circle"></i><span class="lbl">Opérations rejetées</span>
+        </a>
+        <a class="sb-link {{ request('status') === 'anomalie' ? 'active' : '' }}" href="{{ route('inspecteur.stock-operations.index') }}?status=anomalie">
+            <i class="fas fa-exclamation-triangle"></i><span class="lbl">Anomalies</span>
+        </a>
+        @endif
+        @if(Route::has('inspecteur.magasins.index'))
+        <a class="sb-link {{ str_contains($currentRoute, 'magasins') ? 'active' : '' }}" href="{{ route('inspecteur.magasins.index') }}">
+            <i class="fas fa-warehouse"></i><span class="lbl">Magasins affectés</span>
+        </a>
+        @endif
         @if(Route::has('inspecteur.missions.index'))
         <a class="sb-link {{ str_contains($currentRoute, 'missions') ? 'active' : '' }}" href="{{ route('inspecteur.missions.index') }}">
             <i class="fas fa-route"></i><span class="lbl">Missions terrain</span>
@@ -131,6 +202,12 @@
         </a>
         @endif
         @yield('sidebar-extra')
+        @if(Route::has($portal . '.notifications.index'))
+        <div class="sb-section">Suivi</div>
+        <a class="sb-link {{ str_contains($currentRoute, 'notifications') ? 'active' : '' }}" href="{{ route($portal . '.notifications.index') }}">
+            <i class="fas fa-bell"></i><span class="lbl">Notifications</span>
+        </a>
+        @endif
     </nav>
     <div class="sb-user">
         <div class="sb-avatar">{{ strtoupper(substr($user->name ?? 'U', 0, 2)) }}</div>
@@ -152,6 +229,25 @@
         </div>
         <div class="right">
             <span class="refresh"><span class="dot"></span> @yield('refresh-label', 'Dernière actualisation : ' . now()->format('d/m/Y H:i'))</span>
+            @if(Route::has($portal . '.notifications.feed'))
+            <div class="notif-wrapper" id="notifWrapper">
+                <button type="button" class="icon-btn notif-bell" id="notifBell" aria-label="Notifications" style="position:relative;border:none;background:none;cursor:pointer;font-size:1.1rem;color:#4a5568;padding:6px 8px">
+                    <i class="fas fa-bell"></i>
+                    <span class="notif-badge" id="notifBadge" style="display:none;position:absolute;top:-2px;right:-4px;background:#e53e3e;color:#fff;border-radius:999px;font-size:.62rem;font-weight:700;min-width:17px;height:17px;line-height:17px;text-align:center;padding:0 4px">0</span>
+                </button>
+                <div class="notif-dropdown" id="notifDropdown" style="display:none;position:absolute;right:0;top:calc(100% + 8px);width:360px;max-width:90vw;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);z-index:1050;overflow:hidden">
+                    <div style="padding:.7rem 1rem;border-bottom:1px solid #edf2f7;display:flex;justify-content:space-between;align-items:center">
+                        <strong style="font-size:.9rem">Notifications</strong>
+                        <a href="{{ route($portal . '.notifications.index') }}" style="font-size:.78rem;color:#1a5f9e;text-decoration:none">Tout voir</a>
+                    </div>
+                    <div id="notifList" style="max-height:380px;overflow-y:auto">
+                        <div style="padding:1.5rem;text-align:center;color:#a0aec0;font-size:.85rem">
+                            <i class="fas fa-circle-notch fa-spin"></i> Chargement…
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @endif
             <div class="avatar-top">{{ strtoupper(substr($user->name ?? 'U', 0, 2)) }}</div>
         </div>
     </div>
@@ -182,6 +278,72 @@
         document.addEventListener('keydown',function(e){if(e.key==='Escape'){sb.classList.remove('open');}});
     })();
 </script>
+@if(Route::has($portal . '.notifications.feed'))
+<script>
+(function () {
+    var feedUrl = @json(route($portal . '.notifications.feed'));
+    var indexUrl = @json(route($portal . '.notifications.index'));
+    var openBase = @json(url($portal . '/notifications'));
+    var bell = document.getElementById('notifBell');
+    var badge = document.getElementById('notifBadge');
+    var dropdown = document.getElementById('notifDropdown');
+    var list = document.getElementById('notifList');
+    if (!bell) return;
+
+    function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+
+    function render(data) {
+        var count = data.unread_count || 0;
+        if (count > 0) {
+            badge.style.display = 'block';
+            badge.textContent = count > 99 ? '99+' : count;
+        } else {
+            badge.style.display = 'none';
+        }
+        if (!data.notifications || !data.notifications.length) {
+            list.innerHTML = '<div style="padding:2rem;text-align:center;color:#a0aec0"><i class="fas fa-bell-slash" style="font-size:1.6rem;opacity:.4;display:block;margin-bottom:.5rem"></i><span style="font-size:.85rem">Aucune notification</span></div>';
+            return;
+        }
+        list.innerHTML = data.notifications.map(function (n) {
+            var bg = n.read ? '#fff' : '#f0f7fd';
+            var color = n.read ? '#718096' : '#1a5f9e';
+            var inner = '<div style="display:flex;gap:.65rem;padding:.65rem 1rem;background:' + bg + ';border-bottom:1px solid #f0f4f8;cursor:pointer" data-nid="' + n.id + '" class="notif-item">' +
+                '<span style="flex-shrink:0;width:32px;height:32px;border-radius:50%;background:' + (n.read ? '#edf2f7' : '#dbeefb') + ';color:' + color + ';display:inline-flex;align-items:center;justify-content:center;font-size:.8rem"><i class="fas ' + esc(n.icon || 'fa-bell') + '"></i></span>' +
+                '<div style="flex:1;min-width:0">' +
+                    '<div style="font-size:.82rem;font-weight:' + (n.read ? '500' : '700') + ';color:' + (n.read ? '#4a5568' : '#1a202c') + '">' + esc(n.title) + '</div>' +
+                    '<div style="font-size:.76rem;color:#718096;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(n.message) + '</div>' +
+                    '<div style="font-size:.7rem;color:#a0aec0;margin-top:2px">' + esc(n.time_ago || '') + '</div>' +
+                '</div>' +
+                (n.read ? '' : '<span style="flex-shrink:0;width:8px;height:8px;border-radius:50%;background:#1a5f9e;margin-top:8px"></span>') +
+            '</div>';
+            return inner;
+        }).join('');
+    }
+
+    function refresh() {
+        fetch(feedUrl, { headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) { if (data) render(data); })
+            .catch(function () {});
+    }
+
+    bell.addEventListener('click', function (e) {
+        e.stopPropagation();
+        dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+    });
+    document.addEventListener('click', function (e) {
+        if (!document.getElementById('notifWrapper').contains(e.target)) dropdown.style.display = 'none';
+    });
+    list.addEventListener('click', function (e) {
+        var item = e.target.closest('.notif-item');
+        if (item) window.location.href = openBase + '/' + item.dataset.nid + '/open';
+    });
+
+    refresh();
+    setInterval(refresh, 30000);
+})();
+</script>
+@endif
 @yield('scripts')
 @stack('scripts')
 </body>

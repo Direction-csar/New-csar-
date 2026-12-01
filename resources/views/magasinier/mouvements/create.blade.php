@@ -37,7 +37,7 @@
                     <select name="product" id="product" class="form-select" required>
                         <option value="">— Choisir un produit —</option>
                         @foreach($products as $p)
-                        <option value="{{ $p['name'] }}" data-unit="{{ $p['unit'] }}" data-formats='@json($p['formats_kg'])' @selected(old('product') === $p['name'])>{{ $p['name'] }} ({{ $p['unit'] }})</option>
+                        <option value="{{ $p['id'] }}" data-unit="{{ $p['unit'] }}" data-formats='@json($p['formats_kg'])' @selected((string) old('product') === (string) $p['id'])>{{ $p['name'] }} ({{ $p['unit'] }})</option>
                         @endforeach
                     </select>
                 </div>
