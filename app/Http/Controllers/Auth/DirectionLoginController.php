@@ -22,6 +22,7 @@ class DirectionLoginController extends Controller
         'inspecteur' => 'Inspections terrain',
         'comptable' => 'Comptabilité des matières',
         'magasinier' => 'Magasin & Gestion des stocks',
+        'controle' => 'Gestion du contrôle',
     ];
 
     public function showLoginForm(string $direction)
