@@ -5,70 +5,72 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Direction Générale') - CSAR Platform</title>
-    
+
     <!-- Favicon -->
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/csar-logo.png') }}">
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/csar-logo.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/csar-logo.png') }}">
-    
+
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    
+
     <!-- Font Awesome -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    
+
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
+
     <!-- Leaflet CSS for Map -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    
+
     <!-- Responsive CSS -->
     <link href="{{ asset('css/dg-responsive.css') }}" rel="stylesheet">
-    
+
     <!-- Custom CSS -->
     <style>
         :root {
-            --primary-color: #667eea;
-            --secondary-color: #764ba2;
-            --success-color: #51cf66;
-            --warning-color: #ffd43b;
-            --danger-color: #ff6b6b;
-            --info-color: #74c0fc;
-            --dark-color: #2c3e50;
-            --light-color: #f8f9fa;
-            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            --gradient-secondary: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            --gradient-success: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            --gradient-warning: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-            --gradient-danger: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-            --gradient-info: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --navy: #0f2741;
+            --primary-color: #1e3a5f;
+            --secondary-color: #2c5282;
+            --success-color: #2f855a;
+            --warning-color: #b7791f;
+            --danger-color: #c53030;
+            --info-color: #2b6cb0;
+            --dark-color: #1a202c;
+            --light-color: #f4f6f9;
+            --gradient-primary: linear-gradient(135deg, #1e3a5f 0%, #2c5282 100%);
+            --gradient-secondary: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+            --gradient-success: linear-gradient(135deg, #2f855a 0%, #38a169 100%);
+            --gradient-warning: linear-gradient(135deg, #b7791f 0%, #d69e2e 100%);
+            --gradient-danger: linear-gradient(135deg, #9b2c2c 0%, #c53030 100%);
+            --gradient-info: linear-gradient(135deg, #2b6cb0 0%, #3182ce 100%);
             --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.1);
             --shadow-medium: 0 15px 35px rgba(0, 0, 0, 0.15);
             --shadow-strong: 0 20px 40px rgba(0, 0, 0, 0.2);
             --border-radius: 15px;
             --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        
+
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            background: #f4f6f9;
             min-height: 100vh;
             overflow-x: hidden;
         }
 
         /* Sidebar Modern */
         .sidebar {
-            background: var(--gradient-primary);
-            min-height: 100vh;
+            background: var(--navy);
+            height: 100vh;
             position: fixed;
             top: 0;
             left: 0;
             width: 280px;
             z-index: 1000;
             transition: var(--transition);
-            box-shadow: var(--shadow-strong);
-            backdrop-filter: blur(10px);
+            box-shadow: 2px 0 12px rgba(15, 39, 65, 0.15);
+            display: flex;
+            flex-direction: column;
         }
 
         .sidebar.collapsed {
@@ -76,9 +78,10 @@
         }
 
         .sidebar-header {
-            padding: 2rem 1.5rem;
+            padding: 1.25rem 1.5rem;
             border-bottom: 1px solid rgba(255,255,255,0.1);
             background: rgba(255,255,255,0.05);
+            flex-shrink: 0;
         }
 
         .logo {
@@ -107,6 +110,101 @@
 
         .sidebar-menu {
             padding: 1rem 0;
+            flex: 1 1 auto;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.25) transparent;
+        }
+
+        .sidebar-menu::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .sidebar-menu::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .sidebar-menu::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.22);
+            border-radius: 99px;
+        }
+
+        .sidebar-menu::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.4);
+        }
+
+        /* Pied de sidebar : profil + deconnexion, toujours visible */
+        .sidebar-footer {
+            flex-shrink: 0;
+            border-top: 1px solid rgba(255,255,255,0.12);
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(0,0,0,0.15);
+        }
+
+        .sidebar-footer .sf-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #1D4ED8, #3B82F6);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        .sidebar-footer .sf-user {
+            flex: 1;
+            min-width: 0;
+            line-height: 1.25;
+        }
+
+        .sidebar-footer .sf-user b {
+            display: block;
+            color: #fff;
+            font-size: 0.82rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sidebar-footer .sf-user small {
+            color: rgba(255,255,255,0.6);
+            font-size: 0.7rem;
+        }
+
+        .sidebar-footer .sf-logout {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            flex-shrink: 0;
+        }
+
+        .sidebar-footer .sf-logout:hover {
+            background: var(--danger-color, #e53e3e);
+        }
+
+        .sidebar.collapsed .sidebar-footer .sf-user {
+            display: none;
+        }
+
+        .sidebar.collapsed .sidebar-footer {
+            justify-content: center;
+            padding: 0.85rem 0.5rem;
         }
 
         .menu-item {
@@ -144,7 +242,6 @@
         .menu-link:hover {
             color: white;
             background: rgba(255,255,255,0.1);
-            transform: translateX(5px);
         }
 
         .menu-link.active {
@@ -160,11 +257,26 @@
             text-align: center;
         }
 
+        .sidebar.collapsed .logo-text,
+        .sidebar.collapsed .menu-link span {
+            display: none;
+        }
+
+        .sidebar.collapsed .menu-link {
+            justify-content: center;
+            margin-right: 0.5rem;
+        }
+
+        .sidebar.collapsed .menu-link i {
+            margin-right: 0;
+        }
+
         /* Main Content */
         .main-content {
             margin-left: 280px;
             transition: var(--transition);
             min-height: 100vh;
+            min-width: 0;
         }
 
         .main-content.expanded {
@@ -185,7 +297,7 @@
 
         .top-bar-content {
             display: flex;
-            justify-content: between;
+            justify-content: space-between;
             align-items: center;
         }
 
@@ -201,7 +313,6 @@
         }
 
         .card-modern:hover {
-            transform: translateY(-5px);
             box-shadow: var(--shadow-medium);
         }
 
@@ -269,7 +380,6 @@
         }
 
         .stats-card:hover {
-            transform: translateY(-5px);
             box-shadow: var(--shadow-medium);
         }
 
@@ -277,10 +387,7 @@
             font-size: 2.5rem;
             font-weight: 700;
             margin: 0;
-            background: var(--gradient-primary);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
+            color: var(--dark-color);
         }
 
         .stats-label {
@@ -362,7 +469,7 @@
             .sidebar {
                 width: 250px;
             }
-            
+
             .main-content {
                 margin-left: 250px;
             }
@@ -372,15 +479,15 @@
             .sidebar {
                 width: 220px;
             }
-            
+
             .main-content {
                 margin-left: 220px;
             }
-            
+
             .stats-number {
                 font-size: 2rem;
             }
-            
+
             .top-bar {
                 padding: 0.75rem 1rem;
             }
@@ -393,64 +500,64 @@
                 z-index: 1050;
                 transition: transform 0.3s ease;
             }
-            
+
             .sidebar.show {
                 transform: translateX(0);
             }
-            
+
             .main-content {
                 margin-left: 0;
             }
-            
+
             .top-bar {
                 padding: 0.5rem 1rem;
                 position: sticky;
                 top: 0;
                 z-index: 1000;
             }
-            
+
             .top-bar-content {
                 flex-direction: row;
                 justify-content: space-between;
                 align-items: center;
             }
-            
+
             .stats-number {
                 font-size: 1.8rem;
             }
-            
+
             .card-modern {
                 margin-bottom: 1rem;
                 padding: 1rem;
             }
-            
+
             .btn-modern {
                 padding: 0.5rem 1rem;
                 font-size: 0.9rem;
             }
-            
+
             .table-responsive {
                 font-size: 0.85rem;
             }
-            
+
             .icon-3d {
                 width: 30px !important;
                 height: 30px !important;
                 font-size: 1rem !important;
             }
-            
+
             .content-wrapper {
                 padding: 1rem !important;
             }
-            
+
             .menu-link {
                 padding: 0.75rem 1rem;
             }
-            
+
             .logo {
                 font-size: 1.2rem;
             }
-            
+
             .logo i {
                 font-size: 1.5rem;
                 padding: 0.3rem;
@@ -461,44 +568,44 @@
             .sidebar {
                 width: 100%;
             }
-            
+
             .content-wrapper {
                 padding: 1rem !important;
             }
-            
+
             .stats-number {
                 font-size: 1.5rem;
             }
-            
+
             .stats-card {
                 padding: 1rem;
             }
-            
+
             .card-modern {
                 padding: 1rem;
             }
-            
+
             .btn-modern {
                 padding: 0.4rem 0.8rem;
                 font-size: 0.8rem;
             }
-            
+
             .table-responsive {
                 font-size: 0.8rem;
             }
-            
+
             .badge {
                 font-size: 0.7rem;
             }
-            
+
             .menu-link {
                 padding: 0.75rem 1rem;
             }
-            
+
             .logo {
                 font-size: 1.2rem;
             }
-            
+
             .logo i {
                 font-size: 1.5rem;
                 padding: 0.3rem;
@@ -509,20 +616,20 @@
             .stats-number {
                 font-size: 1.3rem;
             }
-            
+
             .card-modern {
                 padding: 0.75rem;
             }
-            
+
             .btn-modern {
                 padding: 0.3rem 0.6rem;
                 font-size: 0.75rem;
             }
-            
+
             .table-responsive {
                 font-size: 0.75rem;
             }
-            
+
             .icon-3d {
                 width: 25px !important;
                 height: 25px !important;
@@ -578,10 +685,10 @@
                         alt="CSAR"
                         onerror="this.style.display='none';"
                     >
-                    <span class="logo-text">DG</span>
+                    <span class="logo-text">Direction Générale</span>
                 </a>
             </div>
-            
+
             <nav class="sidebar-menu">
                 <div class="menu-item">
                     <a href="{{ route('dg.dashboard') }}" class="menu-link {{ request()->routeIs('dg.dashboard') ? 'active' : '' }}">
@@ -589,35 +696,42 @@
                         <span>Tableau de Bord</span>
                     </a>
                 </div>
-                
+
                 <div class="menu-item">
                     <a href="{{ route('dg.demandes.index') }}" class="menu-link {{ request()->routeIs('dg.demandes.*') ? 'active' : '' }}">
                         <i class="fas fa-clipboard-list"></i>
                         <span>Demandes</span>
                     </a>
                 </div>
-                
+
                 <div class="menu-item">
                     <a href="{{ route('dg.warehouses.index') }}" class="menu-link {{ request()->routeIs('dg.warehouses.*') ? 'active' : '' }}">
                         <i class="fas fa-warehouse"></i>
                         <span>Entrepôts</span>
                     </a>
                 </div>
-                
+
                 <div class="menu-item">
-                    <a href="{{ route('dg.stocks.index') }}" class="menu-link {{ request()->routeIs('dg.stocks.*') ? 'active' : '' }}">
-                        <i class="fas fa-boxes"></i>
-                        <span>Stocks</span>
+                    <a href="{{ route('dg.stock-national') }}" class="menu-link {{ request()->routeIs('dg.stock-national') ? 'active' : '' }}">
+                        <i class="fas fa-globe-africa"></i>
+                        <span>Vue nationale stocks</span>
                     </a>
                 </div>
-                
+
+                <div class="menu-item">
+                    <a href="{{ route('dg.situation-stocks.index') }}" class="menu-link {{ request()->routeIs('dg.situation-stocks.*') ? 'active' : '' }}">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>Situation des stocks</span>
+                    </a>
+                </div>
+
                 <div class="menu-item">
                     <a href="{{ route('dg.personnel.index') }}" class="menu-link {{ request()->routeIs('dg.personnel.*') ? 'active' : '' }}">
                         <i class="fas fa-users"></i>
                         <span>Personnel</span>
                     </a>
                 </div>
-                
+
                 <div class="menu-item">
                     <a href="{{ route('dg.reports.index') }}" class="menu-link {{ request()->routeIs('dg.reports.*') ? 'active' : '' }}">
                         <i class="fas fa-chart-bar"></i>
@@ -638,7 +752,7 @@
                         <span>Donations</span>
                     </a>
                 </div>
-                
+
                 <div class="menu-item">
                     <a href="#" class="menu-link" onclick="toggleDarkMode()">
                         <i class="fas fa-moon"></i>
@@ -646,6 +760,17 @@
                     </a>
                 </div>
             </nav>
+
+            <div class="sidebar-footer">
+                <div class="sf-avatar">{{ strtoupper(mb_substr(auth()->user()->name ?? 'DG', 0, 2)) }}</div>
+                <div class="sf-user">
+                    <b>{{ auth()->user()->name ?? 'Direction Générale' }}</b>
+                    <small>Direction Générale</small>
+                </div>
+                <button type="button" class="sf-logout" title="Déconnexion" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
         </div>
 
         <!-- Main Content -->
@@ -659,32 +784,67 @@
                         </button>
                         <h1 class="h4 mb-0">@yield('page-title', 'Direction Générale')</h1>
                     </div>
-                    
+
                     <div class="d-flex align-items-center gap-3">
-                        <!-- Notifications -->
+                        <!-- Notifications — flux réel en base, rafraîchi automatiquement -->
                         <div class="dropdown">
-                            <button class="btn btn-outline-primary btn-sm position-relative" data-bs-toggle="dropdown">
+                            <button class="btn btn-outline-primary btn-sm position-relative" data-bs-toggle="dropdown" aria-label="Notifications" id="dgNotifBell">
                                 <i class="fas fa-bell"></i>
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                                    0
-                                </span>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="dgNotifBadge" style="display:none">0</span>
                             </button>
-                            <div class="dropdown-menu dropdown-menu-end">
-                                <h6 class="dropdown-header">Notifications</h6>
-                                <div class="dropdown-item-text text-muted">Aucune notification</div>
+                            <div class="dropdown-menu dropdown-menu-end" style="min-width: 340px; max-width: 92vw;" id="dgNotifMenu">
+                                <div class="dropdown-header d-flex justify-content-between align-items-center">
+                                    <span>Notifications</span>
+                                    <a href="{{ route('dg.notifications.index') }}" class="small text-decoration-none">Tout voir</a>
+                                </div>
+                                <div id="dgNotifList" style="max-height: 360px; overflow-y: auto;">
+                                    <div class="dropdown-item-text text-muted small text-center py-3">
+                                        <i class="fas fa-circle-notch fa-spin"></i> Chargement…
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        
+                        <script>
+                        (function () {
+                            var feedUrl = @json(route('dg.notifications.feed'));
+                            var openBase = @json(url('dg/notifications'));
+                            var badge = document.getElementById('dgNotifBadge');
+                            var list = document.getElementById('dgNotifList');
+                            function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+                            function render(data) {
+                                var count = data.unread_count || 0;
+                                badge.style.display = count > 0 ? 'inline-block' : 'none';
+                                badge.textContent = count > 99 ? '99+' : count;
+                                if (!data.notifications || !data.notifications.length) {
+                                    list.innerHTML = '<div class="dropdown-item-text text-muted small text-center py-4"><i class="fas fa-bell-slash d-block mb-2" style="font-size:1.4rem;opacity:.4"></i>Aucune notification</div>';
+                                    return;
+                                }
+                                list.innerHTML = data.notifications.map(function (n) {
+                                    return '<a class="dropdown-item d-flex align-items-start py-2" href="' + openBase + '/' + n.id + '/open" style="white-space:normal;' + (n.read ? 'opacity:.65' : 'background:#f0f7fd') + '">' +
+                                        '<i class="fas ' + esc(n.icon || 'fa-bell') + ' me-2 mt-1" style="color:' + (n.read ? '#6c757d' : '#1D4ED8') + '"></i>' +
+                                        '<span class="small flex-grow-1"><strong>' + esc(n.title) + '</strong><br><span class="text-muted">' + esc(n.message) + '</span><br><small class="text-muted">' + esc(n.time_ago || '') + '</small></span>' +
+                                        (n.read ? '' : '<span class="ms-1 mt-1 rounded-circle" style="width:8px;height:8px;background:#1D4ED8;flex-shrink:0"></span>') +
+                                    '</a>';
+                                }).join('');
+                            }
+                            function refresh() {
+                                fetch(feedUrl, { headers: { 'Accept': 'application/json' } })
+                                    .then(function (r) { return r.ok ? r.json() : null; })
+                                    .then(function (d) { if (d) render(d); })
+                                    .catch(function () {});
+                            }
+                            refresh();
+                            setInterval(refresh, 30000);
+                        })();
+                        </script>
+
                         <!-- User Menu -->
                         <div class="dropdown">
                             <button class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
                                 <i class="fas fa-user-circle me-1"></i>
-                                {{ auth()->user()->name ?? 'DG' }}
+                                <span class="d-none d-sm-inline">{{ auth()->user()->name ?? 'DG' }}</span>
                             </button>
                             <div class="dropdown-menu dropdown-menu-end">
-                                <a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i>Profil</a>
-                                <a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i>Paramètres</a>
-                                <div class="dropdown-divider"></div>
                                 <a class="dropdown-item" href="{{ route('dg.logout') }}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
                                     <i class="fas fa-sign-out-alt me-2"></i>Déconnexion
                                 </a>
@@ -708,21 +868,12 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    
+
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    
+
     <!-- Custom JS -->
     <script>
-        // Sidebar toggle
-        document.getElementById('sidebarToggle').addEventListener('click', function() {
-            const sidebar = document.getElementById('sidebar');
-            const mainContent = document.getElementById('mainContent');
-            
-            sidebar.classList.toggle('collapsed');
-            mainContent.classList.toggle('expanded');
-        });
-
         // Dark mode toggle
         function toggleDarkMode() {
             document.body.classList.toggle('dark-mode');
@@ -775,7 +926,7 @@
         function toggleMobileSidebar() {
             const sidebar = document.getElementById('sidebar');
             const mainContent = document.getElementById('mainContent');
-            
+
             if (window.innerWidth <= 768) {
                 sidebar.classList.toggle('show');
                 // Add overlay for mobile
@@ -830,7 +981,7 @@
         window.addEventListener('resize', function() {
             const sidebar = document.getElementById('sidebar');
             const mainContent = document.getElementById('mainContent');
-            
+
             if (window.innerWidth <= 768) {
                 sidebar.classList.remove('collapsed');
                 mainContent.classList.remove('expanded');
@@ -841,10 +992,10 @@
         document.addEventListener('click', function(event) {
             const sidebar = document.getElementById('sidebar');
             const sidebarToggle = document.getElementById('sidebarToggle');
-            
-            if (window.innerWidth <= 768 && 
-                sidebar.classList.contains('show') && 
-                !sidebar.contains(event.target) && 
+
+            if (window.innerWidth <= 768 &&
+                sidebar.classList.contains('show') &&
+                !sidebar.contains(event.target) &&
                 !sidebarToggle.contains(event.target)) {
                 closeMobileSidebar();
             }
@@ -857,7 +1008,7 @@
             }
         });
     </script>
-    
+
     @yield('scripts')
 </body>
 </html>

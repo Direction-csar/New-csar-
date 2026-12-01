@@ -72,6 +72,22 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'inspecteur' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'comptable' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'magasinier' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'controle' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

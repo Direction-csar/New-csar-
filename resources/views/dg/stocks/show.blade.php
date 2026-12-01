@@ -20,7 +20,7 @@
                         </p>
                     </div>
                     <div class="d-flex gap-2">
-                        <a href="{{ route('dg.stocks.index') }}" class="btn btn-outline-primary btn-modern btn-sm">
+                        <a href="{{ route('dg.situation-stocks.index') }}" class="btn btn-outline-primary btn-modern btn-sm">
                             <i class="fas fa-arrow-left me-1"></i>Retour
                         </a>
                     </div>

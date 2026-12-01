@@ -19,6 +19,8 @@ class StockMovement {
   final String? creatorName;
   final String? createdAt;
   final double? inventoryDiff;
+  final int? productId;
+  final double? format;
   final bool isSynced;
 
   StockMovement({
@@ -40,6 +42,8 @@ class StockMovement {
     this.creatorName,
     this.createdAt,
     this.inventoryDiff,
+    this.productId,
+    this.format,
     this.isSynced = false,
   });
 
@@ -74,6 +78,8 @@ class StockMovement {
       inventoryDiff: meta['difference_sacs'] != null
           ? (meta['difference_sacs'] as num).toDouble()
           : null,
+      productId: json['product_id'] != null ? (json['product_id'] as num).toInt() : (meta['product_id'] != null ? (meta['product_id'] as num).toInt() : null),
+      format: meta['format'] != null ? (meta['format'] as num).toDouble() : null,
       isSynced: true,
     );
   }
@@ -93,6 +99,8 @@ class StockMovement {
         'observation': observation,
         'reference': reference,
         'movement_type': movementType,
+        'product_id': productId,
+        'format': format,
         'status': status,
       };
 
@@ -109,6 +117,8 @@ class StockMovement {
         'balance_kg': balanceKg,
         'observation': observation,
         'reference': reference,
+        'product_id': productId,
+        'format': format,
         'movement_type': movementType,
         'status': status,
         'is_synced': isSynced ? 1 : 0,
@@ -130,6 +140,8 @@ class StockMovement {
       observation: map['observation'],
       reference: map['reference'],
       movementType: map['movement_type'],
+      productId: map['product_id'] as int?,
+      format: (map['format'] as num?)?.toDouble(),
       status: map['status'],
       isSynced: map['is_synced'] == 1,
     );
