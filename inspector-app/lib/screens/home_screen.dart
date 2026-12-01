@@ -8,6 +8,7 @@ import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../theme/csar_theme.dart';
 import '../widgets/csar_ui.dart';
+import '../widgets/notification_bell.dart';
 import 'operation_detail_screen.dart';
 import 'pending_movements_screen.dart';
 import 'warehouse_stock_screen.dart';
@@ -24,6 +25,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
   String? _statusFilter;
+  String _productQuery = '';
   List<StockOperation> _operations = [];
   List<Map<String, dynamic>> _warehouses = [];
   bool _loading = false;
@@ -231,7 +233,12 @@ class _HomeScreenState extends State<HomeScreen> {
           CsarHeader(
             title: 'Gestion du contrôle',
             subtitle: 'Bonjour ${auth.userName} — périmètre d\'affectation',
-            trailing: PopupMenuButton<String>(
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Cloche notifications métier (missions, contrôles, opérations à vérifier)
+                const NotificationBell(),
+                PopupMenuButton<String>(
               offset: const Offset(0, 46),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               onSelected: (v) {
@@ -254,6 +261,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Icon(Icons.person_rounded, color: CsarColors.navy, size: 20),
                 ),
               ),
+                ),
+              ],
             ),
           ),
           Padding(
@@ -364,6 +373,18 @@ class _HomeScreenState extends State<HomeScreen> {
             }).toList(),
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: TextField(
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search, size: 20),
+              hintText: 'Rechercher un produit (nom officiel ou #id)…',
+              isDense: true,
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (v) => setState(() => _productQuery = v),
+          ),
+        ),
         Expanded(child: _body()),
       ],
     );
@@ -466,6 +487,17 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Opérations filtrées par la recherche produit (nom officiel ou identifiant).
+  List<StockOperation> get _visibleOperations {
+    final q = _productQuery.trim().toLowerCase();
+    if (q.isEmpty) return _operations;
+    return _operations.where((o) {
+      final name = (o.productName ?? '').toLowerCase();
+      final id = o.productId?.toString() ?? '';
+      return name.contains(q) || id == q || '#$id' == q;
+    }).toList();
+  }
+
   Widget _body() {
     if (_loading && _operations.isEmpty) {
       return const Center(child: CircularProgressIndicator(color: CsarColors.blue));
@@ -485,7 +517,8 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
     if (_tab == 1) {
-      if (_operations.isEmpty) {
+      final visible = _visibleOperations;
+      if (visible.isEmpty) {
         return const Center(
           child: EmptyState(icon: Icons.assignment_outlined, title: 'Aucune opération', subtitle: 'Aucune opération ne correspond à ce filtre.'),
         );
@@ -495,9 +528,9 @@ class _HomeScreenState extends State<HomeScreen> {
         color: CsarColors.blue,
         child: ListView.separated(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-          itemCount: _operations.length,
+          itemCount: visible.length,
           separatorBuilder: (_, _) => const SizedBox(height: 8),
-          itemBuilder: (_, i) => _operationCard(_operations[i]),
+          itemBuilder: (_, i) => _operationCard(visible[i]),
         ),
       );
     }

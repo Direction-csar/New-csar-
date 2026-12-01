@@ -7,6 +7,7 @@ import '../services/database_service.dart';
 import '../models/warehouse.dart';
 import '../models/stock_movement.dart';
 import '../theme/csar_theme.dart';
+import '../widgets/notification_bell.dart';
 import '../widgets/csar_ui.dart';
 import 'movement_form_screen.dart';
 import 'sync_screen.dart';
@@ -331,30 +332,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              IconButton(
-                onPressed: _showAlerts,
-                icon: const Icon(Icons.notifications_none_rounded, color: Colors.white, size: 26),
-              ),
-              if (_alerts.isNotEmpty)
-                Positioned(
-                  right: 4,
-                  top: 4,
-                  child: Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: const BoxDecoration(color: CsarColors.orange, shape: BoxShape.circle),
-                    constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
-                    child: Text(
-                      '${_alerts.length}',
-                      style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          // Cloche notifications métier (workflow) — distincte des alertes
+          // de seuil de stock affichées dans la section dédiée du tableau de bord.
+          const NotificationBell(),
           PopupMenuButton<String>(
             offset: const Offset(0, 46),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

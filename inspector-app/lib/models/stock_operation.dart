@@ -12,6 +12,8 @@ class StockOperation {
   final Map<String, dynamic>? magasinier;
   final Map<String, dynamic>? executor;
   final Map<String, dynamic>? verifier;
+  final int? productId;
+  final Map<String, dynamic>? product;
   final String? productName;
   final String? productUnit;
   final String? format;
@@ -43,6 +45,8 @@ class StockOperation {
     this.magasinier,
     this.executor,
     this.verifier,
+    this.productId,
+    this.product,
     this.productName,
     this.productUnit,
     this.format,
@@ -75,9 +79,13 @@ class StockOperation {
         magasinier: j['magasinier'] as Map<String, dynamic>?,
         executor: j['executor'] as Map<String, dynamic>?,
         verifier: j['verifier'] as Map<String, dynamic>?,
-        productName: j['produit'] as String?,
-        productUnit: j['unite'] as String?,
-        format: j['format'] as String?,
+        productId: j['product_id'] != null
+            ? (j['product_id'] as num).toInt()
+            : (j['product']?['id'] as num?)?.toInt(),
+        product: j['product'] as Map<String, dynamic>?,
+        productName: (j['product']?['name'] as String?) ?? j['produit'] as String?,
+        productUnit: (j['product']?['unit'] as String?) ?? j['unite'] as String?,
+        format: j['format']?.toString(),
         quantityRequested: _toDouble(j['quantity_requested']),
         quantityRequestedKg: _toDouble(j['quantity_requested_kg']),
         quantityExecuted: _toDouble(j['quantity_executed']),
@@ -108,6 +116,8 @@ class StockOperation {
         'magasinier': magasinier,
         'executor': executor,
         'verifier': verifier,
+        'product_id': productId,
+        'product': product,
         'produit': productName,
         'unite': productUnit,
         'format': format,

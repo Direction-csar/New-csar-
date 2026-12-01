@@ -7,6 +7,8 @@ import '../models/warehouse.dart';
 import '../models/product.dart';
 import '../models/mission.dart';
 import '../models/stock_operation.dart';
+import '../models/app_notification.dart';
+import 'database_service.dart';
 
 class ApiService {
   static const String _apiHost = String.fromEnvironment(
@@ -157,19 +159,35 @@ class ApiService {
     return {'success': false, 'message': jsonDecode(response.body)['message'] ?? 'Erreur sync'};
   }
 
-  // PRODUITS
+  // PRODUITS — catalogue officiel unique.
+  // En ligne : récupère le catalogue serveur et met à jour le cache local.
+  // Hors ligne : retourne le dernier catalogue synchronisé (jamais de
+  // création locale de produit).
   static Future<List<Product>> getProducts() async {
-    final token = await getToken();
-    final response = await _get(
-      Uri.parse('$baseUrl/products'),
-      headers: _headers(token),
-    );
+    try {
+      final token = await getToken();
+      final response = await _get(
+        Uri.parse('$baseUrl/products'),
+        headers: _headers(token),
+      );
 
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      return (data['products'] as List).map((e) => Product.fromJson(e)).toList();
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final products = (data['products'] as List).map((e) => Product.fromJson(e)).toList();
+        try {
+          await DatabaseService.saveProducts(products);
+        } catch (_) {}
+        return products;
+      }
+    } catch (_) {
+      // pas de réseau / serveur injoignable → repli cache local
     }
-    throw Exception('Erreur chargement produits');
+
+    final cached = await DatabaseService.getCachedProducts();
+    if (cached.isNotEmpty) {
+      return cached;
+    }
+    throw Exception('Catalogue produits indisponible hors connexion. Synchronisez une première fois.');
   }
 
   // TRANSFERT INTER-MAGASIN
@@ -385,4 +403,70 @@ class ApiService {
       'message': jsonDecode(response.body)['message'] ?? 'Erreur clôture mission'
     };
   }
+
+  // ------------------------------------------------------------------
+  // NOTIFICATIONS METIER — même système Laravel DB que les portails web.
+  // ------------------------------------------------------------------
+
+  /// Liste des notifications de l'utilisateur (filtrable : all/unread/read).
+  static Future<Map<String, dynamic>> getNotifications({String filter = 'all'}) async {
+    final token = await getToken();
+    final response = await _get(
+      Uri.parse('$baseUrl/notifications?filter=$filter'),
+      headers: _headers(token),
+    );
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return {
+        'success': true,
+        'notifications': (data['notifications'] as List)
+            .map((e) => AppNotification.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        'unread_count': data['unread_count'] as int? ?? 0,
+      };
+    }
+    return {'success': false, 'message': 'Erreur chargement notifications'};
+  }
+
+  /// Compteur léger pour le badge de la cloche.
+  static Future<int> getUnreadNotificationsCount() async {
+    try {
+      final token = await getToken();
+      final response = await _get(
+        Uri.parse('$baseUrl/notifications/unread-count'),
+        headers: _headers(token),
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body)['unread_count'] as int? ?? 0;
+      }
+    } catch (_) {}
+    return -1; // réseau indisponible — ne pas écraser le cache
+  }
+
+  static Future<bool> markNotificationRead(int id) async {
+    try {
+      final token = await getToken();
+      final response = await _post(
+        Uri.parse('$baseUrl/notifications/$id/read'),
+        headers: _headers(token),
+      );
+      return response.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> markAllNotificationsRead() async {
+    try {
+      final token = await getToken();
+      final response = await _post(
+        Uri.parse('$baseUrl/notifications/read-all'),
+        headers: _headers(token),
+      );
+      return response.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
 }
+

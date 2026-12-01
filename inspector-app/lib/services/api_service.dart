@@ -103,4 +103,18 @@ class ApiService {
 
   static Future<Map<String, dynamic>> getStockStatus(String token, int warehouseId) =>
       _request('GET', '/stock-ops/status', token: token, query: {'warehouse_id': '$warehouseId'});
+  // ------------------------------------------------------------------
+  // Notifications métier — même système Laravel DB que les portails web.
+  // ------------------------------------------------------------------
+  static Future<Map<String, dynamic>> getNotifications(String token, {String filter = 'all'}) =>
+      _request('GET', '/notifications', token: token, query: {'filter': filter});
+
+  static Future<Map<String, dynamic>> getUnreadNotificationsCount(String token) =>
+      _request('GET', '/notifications/unread-count', token: token);
+
+  static Future<Map<String, dynamic>> markNotificationRead(String token, int id) =>
+      _request('POST', '/notifications/$id/read', token: token);
+
+  static Future<Map<String, dynamic>> markAllNotificationsRead(String token) =>
+      _request('POST', '/notifications/read-all', token: token);
 }

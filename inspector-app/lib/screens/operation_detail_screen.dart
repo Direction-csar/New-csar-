@@ -345,10 +345,13 @@ class _OperationDetailScreenState extends State<OperationDetailScreen> {
                 if (op.destinationWarehouse != null)
                   _row('Destination',
                       (op.destinationWarehouse!['name'] ?? '') as String),
-                _row('Produit', [
-                  op.productName,
-                  if (op.format != null) '(${op.format})',
-                ].whereType<String>().join(' ')),
+                _row('Produit officiel', [
+                  if (op.productId != null) '#${op.productId} — ',
+                  op.productName ?? '—',
+                  if (op.format != null) '(${op.format} ${op.productUnit ?? ''})',
+                ].whereType<String>().join('')),
+                if (op.productUnit != null)
+                  _row('Unité catalogue', op.productUnit!),
                 _row('Quantité demandée',
                     '${op.quantityRequested ?? '—'} ${op.productUnit ?? ''}'),
                 _row('Quantité exécutée',
