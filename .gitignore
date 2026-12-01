@@ -79,3 +79,4 @@ distribution-app/.dart_tool/
 # Contenu applicatif uploadé en runtime (pièces des demandeurs, archives) — données personnelles, jamais dans Git
 /storage/app/private/
 /storage/app/public/
+.env.recette

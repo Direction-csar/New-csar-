@@ -4,6 +4,7 @@ namespace App\Services\Magasin;
 
 use App\Models\AuditLog;
 use App\Models\Notification;
+use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\StockOperation;
 use App\Models\User;
@@ -84,7 +85,27 @@ class StockOperationService
             return ['ok' => false, 'message' => 'La quantité demandée doit être positive.', 'status' => 422];
         }
 
-        $op = StockOperation::create([
+        // Catalogue officiel : le produit est obligatoire pour toute nouvelle
+        // instruction. Le nom historique est conservé en copie d'affichage.
+        $catalog = app(ProductCatalogService::class);
+        $resolution = $catalog->resolveForOperation($data);
+        if (!$resolution['ok']) {
+            return ['ok' => false, 'message' => $resolution['message'], 'status' => 422];
+        }
+        /** @var \App\Models\Product $product */
+        $product = $resolution['product'];
+        $data['product_id'] = (int) $product->id;
+        $data['produit'] = $product->name;
+        $data['unite'] = $catalog->unitFor($product);
+
+        if (!empty($data['format']) && !$catalog->formatAllowed($product, (float) $data['format'])) {
+            return ['ok' => false, 'message' => sprintf(
+                'Format %.2g %s non autorisé pour %s.',
+                (float) $data['format'], $data['unite'], $product->name
+            ), 'status' => 422];
+        }
+
+        $attributes = [
             'reference' => $this->nextReference(),
             'type' => $type,
             'warehouse_id' => $warehouseId,
@@ -97,12 +118,17 @@ class StockOperationService
             'instructions' => $data['instructions'] ?? null,
             'status' => StockOperation::STATUS_SOUMISE,
             'created_by' => $author->id,
-        ]);
+        ];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('stock_operations', 'product_id')) {
+            $attributes['product_id'] = $data['product_id'];
+        }
+
+        $op = StockOperation::create($attributes);
 
         $this->audit($author, 'stock_operation.create', $op, 'Instruction de stock ' . $op->reference . ' créée par la DG');
-        $this->notifyRole('dtl', 'Nouvelle instruction de stock',
+        $this->notifySupervision('Nouvelle instruction de stock',
             "{$op->reference} — {$op->type_label} sur {$op->warehouse?->name}. En attente d'affectation.",
-            ['stock_operation_id' => $op->id]);
+            ['stock_operation_id' => $op->id, 'icon' => 'fa-file-signature']);
 
         return ['ok' => true, 'operation' => $op];
     }
@@ -140,7 +166,10 @@ class StockOperationService
             "Inspecteur {$inspector->name} affecté sur {$op->reference}");
         $this->notify($inspector, 'Inspection de stock à mener',
             "{$op->reference} — {$op->type_label} sur {$op->warehouse?->name} vous est affectée.",
-            ['stock_operation_id' => $op->id]);
+            ['stock_operation_id' => $op->id, 'icon' => 'fa-user-shield']);
+        $this->notifyRole('controle', 'Mission affectée',
+            "{$op->reference} affectée à l'inspecteur {$inspector->name} ({$op->warehouse?->name}).",
+            ['stock_operation_id' => $op->id, 'icon' => 'fa-user-shield']);
 
         return ['ok' => true, 'operation' => $op->fresh()];
     }
@@ -204,6 +233,12 @@ class StockOperationService
         if ($executedSacs <= 0) {
             return ['ok' => false, 'message' => 'La quantité réellement exécutée doit être positive.', 'status' => 422];
         }
+        // Cohérence serveur : si le client n'envoie pas le poids, il est
+        // recalculé depuis le format officiel de l'opération — jamais 0/NULL
+        // pour une exécution réelle.
+        if ($executedKg <= 0 && (float) $op->format > 0) {
+            $executedKg = $executedSacs * (float) $op->format;
+        }
 
         try {
             $result = DB::transaction(function () use ($op, $magasinier, $data, $executedSacs, $executedKg) {
@@ -243,9 +278,12 @@ class StockOperationService
             if ($inspector) {
                 $this->notify($inspector, 'Opération exécutée à vérifier',
                     "{$op->reference} a été exécutée par {$magasinier->name}. Vérification requise.",
-                    ['stock_operation_id' => $op->id]);
+                    ['stock_operation_id' => $op->id, 'icon' => 'fa-clipboard-check']);
             }
         }
+        $this->notifySupervision('Opération exécutée',
+            "{$op->reference} ({$op->warehouse?->name}) exécutée par {$magasinier->name} — en attente de contrôle.",
+            ['stock_operation_id' => $op->id, 'icon' => 'fa-dolly']);
 
         return ['ok' => true, 'operation' => $result['op']->fresh(), 'movements' => $result['movements']];
     }
@@ -259,6 +297,7 @@ class StockOperationService
         $label = $this->operationLabel($op);
         $metaBase = [
             'stock_operation_id' => $op->id,
+            'product_id' => $op->product_id,
             'operation_reference' => $op->reference,
             'position' => $data['position'] ?? null,
             'observation' => $data['observation'] ?? null,
@@ -278,11 +317,20 @@ class StockOperationService
         // prélèvent du stock (sortie, transfert sortant, inventaire d'ajustement) :
         // une entrée peut concerner un produit absent du stock existant.
         if ($op->type !== StockOperation::TYPE_ENTRY
-            && ($manque = $this->stock->productShortage($op->warehouse_id, $label, $sacs))) {
+            && ($manque = $this->stock->productShortage($op->warehouse_id, $label, $sacs, $op->product_id ? (int) $op->product_id : null))) {
             return ['error' => $manque, 'status' => 422];
         }
 
         $created = [];
+        $createMovement = function (array $attrs) use ($op) {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('stock_movements', 'product_id') && $op->product_id) {
+                $attrs['product_id'] = (int) $op->product_id;
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('stock_movements', 'produit') && $op->product_id) {
+                $attrs['produit'] = $op->product?->name ?? Product::find($op->product_id)?->name;
+            }
+            return StockMovement::create($attrs);
+        };
 
         if ($op->type === StockOperation::TYPE_TRANSFER) {
             $destId = (int) $op->destination_warehouse_id;
@@ -290,7 +338,7 @@ class StockOperationService
             $srcName = Warehouse::find($op->warehouse_id)?->name;
             $numero = 'T-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4));
 
-            $mOut = StockMovement::create([
+            $mOut = $createMovement([
                 'warehouse_id' => $op->warehouse_id,
                 'stock_id' => null,
                 'type' => 'transfer',
@@ -317,7 +365,7 @@ class StockOperationService
             $created[] = $mOut;
 
             $balDest = $this->stock->balance($destId);
-            $mIn = StockMovement::create([
+            $mIn = $createMovement([
                 'warehouse_id' => $destId,
                 'stock_id' => null,
                 'type' => 'entry',
@@ -346,7 +394,7 @@ class StockOperationService
             $isEntry = in_array($op->type, [StockOperation::TYPE_ENTRY], true);
             $type = $op->type === StockOperation::TYPE_INVENTORY ? 'adjustment' : ($isEntry ? 'entry' : 'exit');
 
-            $m = StockMovement::create([
+            $m = $createMovement([
                 'warehouse_id' => $op->warehouse_id,
                 'stock_id' => null,
                 'type' => $type,
@@ -443,7 +491,18 @@ class StockOperationService
         $this->audit($inspector, 'stock_operation.verify', $op, "Opération {$op->reference} vérifiée");
         $this->notify($op->executor, 'Opération vérifiée',
             "{$op->reference} a été vérifiée par {$inspector->name} et intégrée au stock officiel.",
-            ['stock_operation_id' => $op->id]);
+            ['stock_operation_id' => $op->id, 'icon' => 'fa-check-circle']);
+        $this->notifySupervision('Opération vérifiée',
+            "{$op->reference} ({$op->type_label} sur {$op->warehouse?->name}) vérifiée par {$inspector->name} — intégrée au stock officiel.",
+            ['stock_operation_id' => $op->id, 'icon' => 'fa-check-circle']);
+        if ($op->created_by) {
+            $author = User::find($op->created_by);
+            if ($author && in_array($author->role, ['dg', 'admin', 'super_admin'], true)) {
+                $this->notify($author, 'Instruction vérifiée',
+                    "{$op->reference} a été exécutée et vérifiée. Le stock officiel est à jour.",
+                    ['stock_operation_id' => $op->id, 'icon' => 'fa-check-circle']);
+            }
+        }
 
         return ['ok' => true, 'operation' => $op->fresh()];
     }
@@ -469,9 +528,12 @@ class StockOperationService
             if ($mag) {
                 $this->notify($mag, 'Anomalie signalée',
                     "Une anomalie a été signalée sur {$op->reference}. Contactez l'inspecteur.",
-                    ['stock_operation_id' => $op->id]);
+                    ['stock_operation_id' => $op->id, 'icon' => 'fa-exclamation-triangle']);
             }
         }
+        $this->notifySupervision('Anomalie détectée',
+            "{$inspector->name} a signalé une anomalie sur {$op->reference} ({$op->warehouse?->name}) : {$report}",
+            ['stock_operation_id' => $op->id, 'icon' => 'fa-exclamation-triangle']);
 
         return ['ok' => true, 'operation' => $op->fresh()];
     }
@@ -502,6 +564,39 @@ class StockOperationService
         });
 
         $this->audit($actor, 'stock_operation.reject', $op, "Opération {$op->reference} rejetée : {$reason}");
+
+        // Notifications de rejet selon les responsabilités
+        $meta = ['stock_operation_id' => $op->id, 'icon' => 'fa-times-circle'];
+        if ($op->assigned_magasinier_id && $op->assigned_magasinier_id !== $actor->id) {
+            $mag = User::find($op->assigned_magasinier_id);
+            if ($mag) {
+                $this->notify($mag, 'Opération rejetée — correction requise',
+                    "{$op->reference} a été rejetée par {$actor->name}. Motif : {$reason}",
+                    $meta);
+            }
+        }
+        if ($op->assigned_inspector_id && $op->assigned_inspector_id !== $actor->id) {
+            $insp = User::find($op->assigned_inspector_id);
+            if ($insp) {
+                $this->notify($insp, 'Opération rejetée',
+                    "{$op->reference} a été rejetée par {$actor->name}. Motif : {$reason}",
+                    $meta);
+            }
+        }
+        if ($op->created_by && $op->created_by !== $actor->id) {
+            $author = User::find($op->created_by);
+            if ($author) {
+                $this->notify($author, 'Instruction rejetée',
+                    "{$op->reference} a été rejetée par {$actor->name}. Motif : {$reason}",
+                    $meta);
+            }
+        }
+        if (!in_array($actor->role, ['dtl', 'controle'], true)) {
+            $this->notifySupervision('Opération rejetée',
+                "{$op->reference} rejetée par {$actor->name} ({$op->warehouse?->name}). Motif : {$reason}",
+                $meta);
+        }
+
         return ['ok' => true, 'operation' => $op->fresh()];
     }
 
@@ -571,13 +666,34 @@ class StockOperationService
             Notification::create([
                 'user_id' => $user->id,
                 'type' => 'stock_operation',
+                'icon' => $meta['icon'] ?? 'fa-dolly',
                 'title' => $title,
                 'message' => $message,
                 'data' => $meta,
+                'action_url' => $meta['action_url'] ?? $this->operationUrlFor($user, $meta['stock_operation_id'] ?? null),
             ]);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Notification stock_operation échouée : ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Deep-link vers l'opération adapté au portail du destinataire.
+     * Chaque rôle possède sa propre route de consultation — jamais celle d'un autre espace.
+     */
+    private function operationUrlFor(User $user, ?int $operationId): ?string
+    {
+        if (!$operationId) {
+            return null;
+        }
+        return match ($user->role) {
+            'dg', 'admin', 'super_admin' => "/dg/stock-operations/{$operationId}",
+            'dtl' => "/dtl/stock-operations/{$operationId}",
+            'inspecteur' => "/inspecteur/operations/{$operationId}",
+            'magasinier' => "/magasinier/operations/{$operationId}",
+            'controle' => "/controle/operations/{$operationId}",
+            default => null,
+        };
     }
 
     private function notifyRole(string $role, string $title, string $message, array $meta = []): void
@@ -585,5 +701,12 @@ class StockOperationService
         User::where('role', $role)->where('is_active', true)->each(
             fn (User $u) => $this->notify($u, $title, $message, $meta)
         );
+    }
+
+    /** Notifie les superviseurs nationaux (DTL + rôle contrôle) d'un événement workflow. */
+    private function notifySupervision(string $title, string $message, array $meta = []): void
+    {
+        $this->notifyRole('dtl', $title, $message, $meta);
+        $this->notifyRole('controle', $title, $message, $meta);
     }
 }

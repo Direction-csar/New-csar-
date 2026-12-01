@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -21,6 +22,8 @@ use Illuminate\Support\Str;
  */
 class WarehouseStockService
 {
+    public function __construct(private ProductCatalogService $catalog) {}
+
     /** Magasins accessibles par l'utilisateur (magasinier = ses affectations). */
     public function accessibleWarehouses(User $user)
     {
@@ -112,8 +115,24 @@ class WarehouseStockService
             }
         }
 
+        // Le produit officiel est obligatoire pour toute nouvelle écriture.
+        // Compatibilité : un ancien libellé « Riz [25kg] » peut être résolu,
+        // mais aucun produit inconnu n'est jamais créé automatiquement.
+        $productResolution = $this->catalog->resolveForMovementPayload($data, true);
+        if (!$productResolution['ok']) {
+            return ['ok' => false, 'message' => $productResolution['message'], 'status' => 422];
+        }
+        $data['product_id'] = $productResolution['product_id'];
+        $data['label'] = $productResolution['label'];
+        $data['format'] = $productResolution['format'];
+        $data['format_unit'] = $productResolution['unit'];
+        if ($sacs > 0 && ($productResolution['format'] ?? 0) > 0) {
+            $kg = $sacs * (float) $productResolution['format'];
+            $data['kg'] = $kg;
+        }
+
         try {
-            $result = DB::transaction(function () use ($data, $user, $type, $sacs, $kg, $warehouseId, $clientRef) {
+            $result = DB::transaction(function () use ($data, $user, $type, $sacs, $kg, $warehouseId, $clientRef, $productResolution) {
                 Warehouse::where('id', $warehouseId)->lockForUpdate()->first();
 
                 if (in_array($type, ['exit', 'adjustment'], true)) {
@@ -121,7 +140,7 @@ class WarehouseStockService
                     if ($sacs > $balance['sacs']) {
                         return ['error' => 'Solde insuffisant. Disponible : ' . $balance['sacs'] . ' contenants'];
                     }
-                    if ($manque = $this->productShortage($warehouseId, (string) $data['label'], $sacs)) {
+                    if ($manque = $this->productShortage($warehouseId, (string) $data['label'], $sacs, (int) $data['product_id'])) {
                         return ['error' => $manque];
                     }
                 }
@@ -137,7 +156,7 @@ class WarehouseStockService
                 $newBalanceSacs = $balance['sacs'] + $entrySacs - $exitSacs;
                 $newBalanceKg = $balance['kg'] + $entryKg - $exitKg;
 
-                $movement = StockMovement::create([
+                $attributes = [
                     'warehouse_id' => $warehouseId,
                     'stock_id' => null,
                     'type' => $type,
@@ -148,7 +167,14 @@ class WarehouseStockService
                     'reference' => $ref,
                     'created_by' => $user->id,
                     'status' => 'en_attente',
-                ]);
+                ];
+                if ($this->hasColumn('stock_movements', 'product_id')) {
+                    $attributes['product_id'] = $data['product_id'];
+                }
+                if ($this->hasColumn('stock_movements', 'produit') && isset($productResolution['product'])) {
+                    $attributes['produit'] = $productResolution['product']->name;
+                }
+                $movement = StockMovement::create($attributes);
 
                 $movement->metadata = json_encode([
                     'entry_sacs' => $entrySacs,
@@ -163,6 +189,9 @@ class WarehouseStockService
                     'photo_base64' => $data['photo_base64'] ?? null,
                     'signature_base64' => $data['signature_base64'] ?? null,
                     'client_ref' => $clientRef,
+                    'product_id' => $data['product_id'],
+                    'format' => $data['format'],
+                    'format_unit' => $data['format_unit'],
                 ]);
                 $movement->save();
 
@@ -189,6 +218,8 @@ class WarehouseStockService
 
         $this->auditMovement($user, 'stock_movement.create', $result['movement'],
             "Mouvement {$type} de {$sacs} contenants sur le magasin #{$warehouseId} (réf. {$result['ref']}) — en attente de vérification");
+
+        $this->notifyMovementRecorded($user, $warehouseId, $type, $sacs, $result['ref']);
 
         return [
             'ok' => true,
@@ -228,6 +259,19 @@ class WarehouseStockService
             }
         }
 
+        $productResolution = $this->catalog->resolveForMovementPayload($data, true);
+        if (!$productResolution['ok']) {
+            return ['ok' => false, 'message' => $productResolution['message'], 'status' => 422];
+        }
+        $data['product_id'] = $productResolution['product_id'];
+        $data['label'] = $productResolution['label'];
+        $data['format'] = $productResolution['format'];
+        $data['format_unit'] = $productResolution['unit'];
+        if ($sacs > 0 && ($productResolution['format'] ?? 0) > 0) {
+            $kg = $sacs * (float) $productResolution['format'];
+            $data['kg'] = $kg;
+        }
+
         $ref = $clientRef ?: 'TRF-' . strtoupper(Str::random(8));
         $numeroTransfert = 'T-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4));
         $sourceName = Warehouse::find($warehouseId)?->name;
@@ -243,13 +287,13 @@ class WarehouseStockService
                 DB::rollBack();
                 return ['ok' => false, 'message' => 'Solde insuffisant pour le transfert. Disponible : ' . $balanceSource['sacs'] . ' contenants', 'status' => 422];
             }
-            if ($manque = $this->productShortage($warehouseId, (string) $data['label'], $sacs)) {
+            if ($manque = $this->productShortage($warehouseId, (string) $data['label'], $sacs, (int) $data['product_id'])) {
                 DB::rollBack();
                 return ['ok' => false, 'message' => $manque, 'status' => 422];
             }
 
             $newBalanceSource = $balanceSource['sacs'] - $sacs;
-            $movementSource = StockMovement::create([
+            $sourceAttributes = [
                 'warehouse_id' => $warehouseId,
                 'stock_id' => null,
                 'type' => 'transfer',
@@ -265,6 +309,9 @@ class WarehouseStockService
                 'metadata' => json_encode([
                     'transfer_type' => 'out',
                     'client_ref' => $clientRef,
+                    'product_id' => $data['product_id'],
+                    'format' => $data['format'],
+                    'format_unit' => $data['format_unit'],
                     'destination_warehouse_id' => $destId,
                     'destination_warehouse_name' => $destName,
                     'entry_sacs' => 0, 'entry_kg' => 0,
@@ -275,11 +322,18 @@ class WarehouseStockService
                     'movement_date' => $data['movement_date'],
                     'numero_transfert' => $numeroTransfert,
                 ]),
-            ]);
+            ];
+            if ($this->hasColumn('stock_movements', 'product_id')) {
+                $sourceAttributes['product_id'] = $data['product_id'];
+            }
+            if ($this->hasColumn('stock_movements', 'produit') && isset($productResolution['product'])) {
+                $sourceAttributes['produit'] = $productResolution['product']->name;
+            }
+            $movementSource = StockMovement::create($sourceAttributes);
 
             $balanceDest = $this->balance($destId);
             $newBalanceDest = $balanceDest['sacs'] + $sacs;
-            $movementDest = StockMovement::create([
+            $destAttributes = [
                 'warehouse_id' => $destId,
                 'stock_id' => null,
                 'type' => 'entry',
@@ -292,9 +346,19 @@ class WarehouseStockService
                 'entrepot_destination_id' => $warehouseId,
                 'created_by' => $user->id,
                 'status' => 'en_attente',
-            ]);
+            ];
+            if ($this->hasColumn('stock_movements', 'product_id')) {
+                $destAttributes['product_id'] = $data['product_id'];
+            }
+            if ($this->hasColumn('stock_movements', 'produit') && isset($productResolution['product'])) {
+                $destAttributes['produit'] = $productResolution['product']->name;
+            }
+            $movementDest = StockMovement::create($destAttributes);
             $movementDest->metadata = json_encode([
                 'transfer_type' => 'in',
+                'product_id' => $data['product_id'],
+                'format' => $data['format'],
+                'format_unit' => $data['format_unit'],
                 'source_warehouse_id' => $warehouseId,
                 'source_warehouse_name' => $sourceName,
                 'entry_sacs' => $sacs, 'entry_kg' => $kg,
@@ -316,6 +380,8 @@ class WarehouseStockService
         $this->auditMovement($user, 'stock_movement.transfer', $movementSource,
             "Transfert {$numeroTransfert} : {$sacs} contenants de #{$warehouseId} vers #{$destId} (réf. {$ref}) — en attente de vérification");
 
+        $this->notifyTransferRecorded($user, $warehouseId, $destId, $sacs, $ref, $numeroTransfert);
+
         return [
             'ok' => true,
             'message' => 'Transfert enregistré — en attente de vérification (sortie par l\'inspecteur, réception par le magasin destinataire).',
@@ -335,20 +401,35 @@ class WarehouseStockService
             return ['ok' => false, 'message' => 'Magasin non autorisé.', 'status' => 403];
         }
 
+        $productResolution = $this->catalog->resolveForMovementPayload($data, true);
+        if (!$productResolution['ok']) {
+            return ['ok' => false, 'message' => $productResolution['message'], 'status' => 422];
+        }
+        $data['product_id'] = $productResolution['product_id'];
+        $data['label'] = $productResolution['label'];
+        $data['format'] = $productResolution['format'];
+        $data['format_unit'] = $productResolution['unit'];
+
         $theoretical = (float) $data['theoretical_sacs'];
         $actual = (float) $data['actual_sacs'];
         $ref = 'INV-' . strtoupper(Str::random(8));
 
         try {
-            $result = DB::transaction(function () use ($data, $user, $warehouseId, $theoretical, $actual, $ref) {
+            $result = DB::transaction(function () use ($data, $user, $warehouseId, $theoretical, $actual, $ref, $productResolution) {
                 Warehouse::where('id', $warehouseId)->lockForUpdate()->first();
 
-                // Référence = stock officiel (mouvements vérifiés) au moment du comptage.
-                // L'écart appliqué à la vérification = comptage réel − stock officiel.
-                $official = $this->balance($warehouseId)['sacs'];
+                // Référence = stock officiel DU PRODUIT/FORMAT compté,
+                // pas le solde global du magasin (riz ≠ huile).
+                $official = $this->productFormatBalance(
+                    $warehouseId,
+                    (int) $data['product_id'],
+                    (float) $data['format'],
+                    (string) $data['format_unit']
+                );
+                $theoretical = $official;
                 $diff = $actual - $official;
 
-                $movement = StockMovement::create([
+                $attributes = [
                     'warehouse_id' => $warehouseId,
                     'stock_id' => null,
                     'type' => 'adjustment',
@@ -360,10 +441,20 @@ class WarehouseStockService
                     'raison_ajustement' => 'Inventaire physique',
                     'created_by' => $user->id,
                     'status' => 'en_attente',
-                ]);
+                ];
+                if ($this->hasColumn('stock_movements', 'product_id')) {
+                    $attributes['product_id'] = $data['product_id'];
+                }
+                if ($this->hasColumn('stock_movements', 'produit') && isset($productResolution['product'])) {
+                    $attributes['produit'] = $productResolution['product']->name;
+                }
+                $movement = StockMovement::create($attributes);
 
                 $movement->metadata = json_encode([
                     'inventory_type' => true,
+                    'product_id' => $data['product_id'],
+                    'format' => $data['format'],
+                    'format_unit' => $data['format_unit'],
                     'theoretical_sacs' => $theoretical,
                     'official_sacs' => $official,
                     'actual_sacs' => $actual,
@@ -383,6 +474,8 @@ class WarehouseStockService
         $this->auditMovement($user, 'stock_movement.inventory', $result['movement'],
             "Inventaire physique sur le magasin #{$warehouseId} : théorique {$theoretical}, réel {$actual} (réf. {$ref}) — en attente de vérification");
 
+        $this->notifyInventoryRecorded($user, $warehouseId, $theoretical, $actual, $result['diff'], $ref);
+
         return [
             'ok' => true,
             'message' => 'Inventaire enregistré — en attente de vérification avant correction du stock officiel.',
@@ -397,38 +490,75 @@ class WarehouseStockService
     /** État du stock par produit/format (agrégation des mouvements). */
     public function stockStatus(int $warehouseId): array
     {
-        $movements = StockMovement::where('warehouse_id', $warehouseId)
+        $movements = StockMovement::with('product:id,name,unit')
+            ->where('warehouse_id', $warehouseId)
             ->where(function ($q) {
                 $q->whereNull('status')->orWhereNotIn('status', self::STATUTS_HORS_STOCK_OFFICIEL);
             })
-            ->get(['type', 'quantity', 'quantity_before', 'quantity_after', 'reason', 'metadata', 'stock_id']);
+            ->get();
+
+        $catalog = Product::get(['id', 'name', 'unit']);
+        $byId = $catalog->keyBy('id');
+        $byName = $catalog->mapWithKeys(fn ($p) => [$this->catalog->normalizeName($p->name) => $p]);
 
         $stockByProduct = [];
         foreach ($movements as $m) {
             $meta = json_decode($m->metadata ?? '{}', true);
             $reason = $m->reason ?? '';
             $productName = 'Non spécifié';
+            $productId = null;
             $formatKg = 50;
             $formatUnit = 'kg';
-            if (preg_match('/^(.+?)\s*\[(\d+)\s*(kg|L|litres?)\]/i', $reason, $matches)) {
-                $productName = trim($matches[1]);
-                $formatKg = (int) $matches[2];
-                $formatUnit = strtolower($matches[3]) === 'kg' ? 'kg' : 'L';
-            } elseif (preg_match('/Produit:\s*(.+?)\s*\|/', $reason, $matches)) {
-                $productName = trim($matches[1]);
-                if (isset($meta['format_kg'])) $formatKg = (int) $meta['format_kg'];
-                if (isset($meta['format_unit'])) $formatUnit = $meta['format_unit'];
+            $parsed = $this->catalog->parseProductLabel($reason);
+
+            if (!empty($m->product_id) && isset($byId[$m->product_id])) {
+                $product = $byId[$m->product_id];
+                $productId = (int) $product->id;
+                $productName = $product->name;
+                $u = mb_strtolower(trim((string) $product->unit));
+                $formatUnit = ($u === 'l' || str_starts_with($u, 'litre')) ? 'L' : 'kg';
+            } elseif ($parsed['name'] !== null) {
+                $candidate = $byName[$this->catalog->normalizeName(trim((string) $parsed['name']))] ?? null;
+                if ($candidate) {
+                    $productId = (int) $candidate->id;
+                    $productName = $candidate->name;
+                } elseif ($m->stock_id) {
+                    // Mouvement back-office lié à un lot : le nom vient du lot,
+                    // pas du motif libre (« Réappro web », « Distribution web »…).
+                    $stock = Stock::find($m->stock_id);
+                    if ($stock && $stock->item_name) {
+                        $productName = $stock->item_name;
+                        $formatKg = 1;
+                    } else {
+                        $productName = trim((string) $parsed['name']);
+                    }
+                } else {
+                    $productName = trim((string) $parsed['name']);
+                }
             } elseif ($m->stock_id) {
                 $stock = Stock::find($m->stock_id);
-                if ($stock) {
-                    $productName = $stock->item_name ?: $productName;
+                if ($stock && $stock->item_name) {
+                    $productName = $stock->item_name;
                     $formatKg = 1;
                 }
             }
 
-            $key = $productName . '|' . $formatKg . '|' . $formatUnit;
+            if ($parsed['format'] !== null) {
+                $formatKg = (float) $parsed['format'];
+                $formatUnit = $parsed['unit'] ?? $formatUnit;
+            } elseif (isset($meta['format'])) {
+                $formatKg = (float) $meta['format'];
+                if (isset($meta['format_unit'])) $formatUnit = $meta['format_unit'];
+            } elseif (isset($meta['format_kg'])) {
+                $formatKg = (float) $meta['format_kg'];
+                if (isset($meta['format_unit'])) $formatUnit = $meta['format_unit'];
+            }
+
+            $key = ($productId !== null ? 'id:' . $productId : 'name:' . $this->catalog->normalizeName($productName))
+                . '|' . $formatKg . '|' . $formatUnit;
             if (!isset($stockByProduct[$key])) {
                 $stockByProduct[$key] = [
+                    'product_id' => $productId,
                     'product_name' => $productName,
                     'format_kg' => $formatKg,
                     'unit' => $formatUnit,
@@ -552,6 +682,80 @@ class WarehouseStockService
                 ])->all()
             : [];
 
+        // --- Pilotage national : KPI, régions, séries ---
+        $startMonth = now()->startOfMonth();
+        $entreesMois = (float) StockMovement::whereIn('type', ['entry', 'in'])
+            ->where('status', 'verifie')->where('created_at', '>=', $startMonth)->sum('quantity');
+        $sortiesMois = (float) StockMovement::whereIn('type', ['exit', 'out'])
+            ->where('status', 'verifie')->where('created_at', '>=', $startMonth)->sum('quantity');
+
+        // Agrégation par région : magasins, produits distincts, quantités, flux, alerte
+        $regions = [];
+        foreach ($warehouses as $w) {
+            $reg = $w['region'] ?: 'Non renseignée';
+            $regions[$reg] ??= ['region' => $reg, 'magasins' => 0, 'produits' => [], 'kg' => 0.0, 'l' => 0.0,
+                'contenants' => 0.0, 'last_movement_at' => null];
+            $regions[$reg]['magasins']++;
+            $regions[$reg]['kg'] += $w['total_kg'];
+            $regions[$reg]['l'] += $w['total_l'];
+            foreach ($w['products'] as $p) {
+                $regions[$reg]['produits'][$p['name']] = true;
+                $regions[$reg]['contenants'] += $p['contenants'];
+            }
+            if ($w['last_movement_at'] && (!$regions[$reg]['last_movement_at'] || strcmp($w['last_movement_at'], $regions[$reg]['last_movement_at']) > 0)) {
+                $regions[$reg]['last_movement_at'] = $w['last_movement_at'];
+            }
+        }
+        // Flux vérifiés du mois par région + niveau d'alerte (région sans stock = critique)
+        $flux = StockMovement::where('status', 'verifie')->where('created_at', '>=', $startMonth)
+            ->selectRaw('warehouse_id, type, SUM(quantity) as q')->groupBy('warehouse_id', 'type')->get();
+        $whRegion = Warehouse::where('is_active', true)->pluck('region', 'id');
+        foreach ($regions as $reg => &$r) {
+            $r['entrees'] = 0.0;
+            $r['sorties'] = 0.0;
+            foreach ($flux as $f) {
+                if (($whRegion[$f->warehouse_id] ?: 'Non renseignée') !== $reg) {
+                    continue;
+                }
+                if (in_array($f->type, ['entry', 'in'], true)) {
+                    $r['entrees'] += (float) $f->q;
+                } elseif (in_array($f->type, ['exit', 'out'], true)) {
+                    $r['sorties'] += (float) $f->q;
+                }
+            }
+            $r['produits_count'] = count($r['produits']);
+            unset($r['produits']);
+            $r['alerte'] = $r['contenants'] <= 0 ? 'critique' : ($r['contenants'] <= 100 ? 'attention' : 'normal');
+        }
+        unset($r);
+        ksort($regions);
+
+        // Série 30 jours : entrées/sorties vérifiées par jour
+        $series = ['labels' => [], 'entrees' => [], 'sorties' => []];
+        $from = now()->subDays(29)->startOfDay();
+        $daily = StockMovement::where('status', 'verifie')->where('created_at', '>=', $from)
+            ->selectRaw("date(created_at) as d, type, SUM(quantity) as q")->groupBy('d', 'type')->get()
+            ->groupBy('d');
+        for ($i = 29; $i >= 0; $i--) {
+            $day = now()->subDays($i)->format('Y-m-d');
+            $series['labels'][] = now()->subDays($i)->format('d/m');
+            $rows = $daily[$day] ?? collect();
+            $series['entrees'][] = (float) $rows->whereIn('type', ['entry', 'in'])->sum('q');
+            $series['sorties'][] = (float) $rows->whereIn('type', ['exit', 'out'])->sum('q');
+        }
+
+        $critiques = count(array_filter($regions, fn ($r) => $r['alerte'] === 'critique'));
+        $kpi = [
+            'stock_total_contenants' => array_sum(array_column(array_values($totals), 'contenants')),
+            'magasins' => count($warehouses),
+            'produits_actifs' => count($totals),
+            'regions_couvertes' => count($regions),
+            'entrees_mois' => $entreesMois,
+            'sorties_mois' => $sortiesMois,
+            'operations_en_attente' => $pendingMovements,
+            'alertes_critiques' => $critiques,
+        ];
+
         return [
             'generated_at' => now()->format('d/m/Y H:i:s'),
             'warehouses' => $warehouses,
@@ -562,36 +766,18 @@ class WarehouseStockService
                 'mouvements_en_attente' => $pendingMovements,
                 'derniers_en_attente' => $pendingList,
             ],
+            'kpi' => $kpi,
+            'regions' => array_values($regions),
+            'series' => $series,
         ];
     }
 
-    /** Produits autorisés + formats de conditionnement. */
+    /** Produits actifs officiels + formats autorisés (source unique Web/APK). */
     public function products(): array
     {
-        return Product::where('is_active', 1)
-            ->orderBy('category')->orderBy('name')
-            ->get(['id', 'name', 'category', 'unit', 'description', 'image'])
-            ->map(function ($p) {
-                $u = mb_strtolower(trim((string) $p->unit));
-                $isLiquid = $u === 'l' || str_starts_with($u, 'litre');
-
-                $decoded = json_decode($p->description ?? '', true);
-                $formats = [];
-                if (is_array($decoded)) {
-                    $formats = $isLiquid && isset($decoded['formats_l'])
-                        ? $decoded['formats_l']
-                        : (!$isLiquid && isset($decoded['formats_kg']) ? $decoded['formats_kg'] : []);
-                }
-                if (empty($formats)) {
-                    $formats = $isLiquid ? [1, 5, 10, 20, 25] : [5, 10, 25, 50, 100];
-                }
-
-                return [
-                    'id' => $p->id, 'name' => $p->name, 'category' => $p->category,
-                    'unit' => $isLiquid ? 'L' : 'kg', 'formats_kg' => $formats,
-                    'image_url' => $p->image_url,
-                ];
-            })->all();
+        return $this->catalog->activeProducts()
+            ->map(fn (Product $p) => $this->catalog->payload($p))
+            ->all();
     }
 
     /** Statistiques du magasinier (comme l'APK). */
@@ -780,25 +966,52 @@ class WarehouseStockService
      * on ne peut pas sortir du sucre avec le stock de riz.
      * Retourne un message d'erreur, ou null si le libellé n'indique pas de produit/format ou si le stock suffit.
      */
-    public function productShortage(int $warehouseId, string $label, float $sacs): ?string
+    public function productShortage(int $warehouseId, string $label, float $sacs, ?int $productId = null): ?string
     {
-        if (!preg_match('/^(.+?)\s*\[(\d+)\s*(kg|L|litres?)\]/i', $label, $m)) {
+        $parsed = $this->catalog->parseProductLabel($label);
+        if ($parsed['format'] === null) {
             return null;
         }
         $norm = fn ($s) => mb_strtolower(\Illuminate\Support\Str::ascii(trim((string) $s)));
-        $name = trim($m[1]);
-        $format = (int) $m[2];
+        $name = trim((string) $parsed['name']);
+        $format = (float) $parsed['format'];
         $available = 0.0;
         foreach ($this->stockStatus($warehouseId)['products'] as $p) {
-            if ($norm($p['product_name']) === $norm($name) && (int) $p['format_kg'] === $format) {
+            $sameProduct = $productId !== null
+                ? (int) ($p['product_id'] ?? 0) === $productId
+                : $norm($p['product_name']) === $norm($name);
+            if ($sameProduct && abs((float) $p['format_kg'] - $format) < 0.0001) {
                 $available = (float) $p['total_sacs'];
                 break;
             }
         }
 
         return $sacs > $available
-            ? sprintf('Stock insuffisant pour %s [%d%s]. Disponible : %s contenants', $name, $format, strtolower($m[3]) === 'kg' ? 'kg' : 'L', rtrim(rtrim(number_format($available, 2, '.', ''), '0'), '.'))
+            ? sprintf('Stock insuffisant pour %s [%s%s]. Disponible : %s contenants', $name, $this->catalog->formatNumber($format), $parsed['unit'] ?? 'kg', rtrim(rtrim(number_format($available, 2, '.', ''), '0'), '.'))
             : null;
+    }
+
+    /** Stock officiel d'un produit/format précis dans un magasin. */
+    public function productFormatBalance(int $warehouseId, int $productId, float $format, string $unit): float
+    {
+        foreach ($this->stockStatus($warehouseId)['products'] as $p) {
+            if ((int) ($p['product_id'] ?? 0) === $productId
+                && abs((float) $p['format_kg'] - $format) < 0.0001
+                && ($p['unit'] ?? '') === $unit) {
+                return (float) $p['total_sacs'];
+            }
+        }
+        return 0.0;
+    }
+
+    /** Compatibilité tests/schémas minimaux avant migration. */
+    private function hasColumn(string $table, string $column): bool
+    {
+        try {
+            return Schema::hasColumn($table, $column);
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /** Variation signée d'un mouvement (entrée +, sortie -, ajustement = écart). */
@@ -901,6 +1114,127 @@ class WarehouseStockService
             ]);
         } catch (\Throwable $e) {
             Log::warning('Audit mouvement échoué : ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Notification métier persistée en base (cloche des portails).
+     * Ne doit jamais interrompre le workflow : toute erreur est journalisée.
+     */
+    private function notifyUser(User $user, string $title, string $message, array $meta = []): void
+    {
+        try {
+            \App\Models\Notification::create([
+                'user_id' => $user->id,
+                'type' => 'stock_movement',
+                'icon' => $meta['icon'] ?? 'fa-dolly',
+                'title' => $title,
+                'message' => $message,
+                'data' => $meta,
+                'action_url' => $meta['action_url'] ?? null,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Notification mouvement échouée : ' . $e->getMessage());
+        }
+    }
+
+    /** Inspecteurs couvrant un magasin (affectations actives uniquement). */
+    public function inspectorsCoveringWarehouse(int $warehouseId)
+    {
+        return User::where('role', 'inspecteur')
+            ->where('is_active', true)
+            ->whereHas('inspectorAssignments', fn ($q) => $q->where('warehouse_id', $warehouseId)->where('is_active', true))
+            ->get();
+    }
+
+    /**
+     * Notifications d'un mouvement direct enregistré (entrée/sortie/ajustement).
+     * Partagé par le portail web ET l'API mobile : toute saisie, quelle que soit
+     * la source, déclenche la même chaîne de contrôle.
+     */
+    public function notifyMovementRecorded(User $user, int $warehouseId, string $type, float $sacs, string $ref): void
+    {
+        $warehouse = Warehouse::find($warehouseId);
+        $this->notifyWarehouseInspectors($warehouseId,
+            'Mouvement exécuté à contrôler',
+            "{$user->name} a enregistré un mouvement « {$this->movementTypeLabel($type)} » ({$sacs} contenants) sur {$warehouse?->name}. Réf. {$ref} — en attente de vérification.",
+            [
+                'icon' => 'fa-clipboard-check',
+                'movement_reference' => $ref,
+                'warehouse_id' => $warehouseId,
+                'action_url' => '/inspecteur/operations-pending',
+            ]);
+
+        $this->notifyMovementSupervision(
+            'Mouvement exécuté par un magasinier',
+            "{$user->name} a enregistré un mouvement « {$this->movementTypeLabel($type)} » ({$sacs} contenants) sur {$warehouse?->name}. Réf. {$ref} — en attente de vérification.",
+            ['icon' => 'fa-dolly', 'movement_reference' => $ref, 'warehouse_id' => $warehouseId]);
+    }
+
+    /** Notifications d'un transfert inter-magasins : inspecteurs des deux magasins + magasinier destinataire. */
+    public function notifyTransferRecorded(User $user, int $warehouseId, int $destId, float $sacs, string $ref, string $numeroTransfert): void
+    {
+        $sourceWh = Warehouse::find($warehouseId);
+        $destWh = Warehouse::find($destId);
+        $this->notifyWarehouseInspectors($warehouseId,
+            'Transfert à contrôler',
+            "{$user->name} a créé le transfert {$numeroTransfert} ({$sacs} contenants) de {$sourceWh?->name} vers {$destWh?->name}. Sortie en attente de vérification.",
+            ['icon' => 'fa-exchange-alt', 'movement_reference' => $ref, 'action_url' => '/inspecteur/operations-pending']);
+        if ($destId !== $warehouseId) {
+            $this->notifyWarehouseInspectors($destId,
+                'Transfert entrant à suivre',
+                "Transfert {$numeroTransfert} ({$sacs} contenants) en provenance de {$sourceWh?->name}. Réception à confirmer par le magasin.",
+                ['icon' => 'fa-exchange-alt', 'movement_reference' => $ref, 'action_url' => '/inspecteur/operations-pending']);
+        }
+        foreach (User::where('role', 'magasinier')->where('is_active', true)
+            ->where('warehouse_id', $destId)->get() as $destKeeper) {
+            if ($destKeeper->id === $user->id) {
+                continue;
+            }
+            $this->notifyUser($destKeeper, 'Réception de transfert à confirmer',
+                "Le transfert {$numeroTransfert} ({$sacs} contenants) arrive de {$sourceWh?->name}. Confirmez la réception après contrôle physique.",
+                ['icon' => 'fa-truck-loading', 'movement_reference' => $ref, 'action_url' => '/magasinier/operations-pending']);
+        }
+    }
+
+    /** Notifications d'un inventaire physique : validation réservée à la DTL, inspecteur informé. */
+    public function notifyInventoryRecorded(User $user, int $warehouseId, $theoretical, $actual, $diff, string $ref): void
+    {
+        $whName = Warehouse::find($warehouseId)?->name;
+        $msg = "{$user->name} a saisi un inventaire sur {$whName} : théorique {$theoretical}, compté {$actual} (écart {$diff}). Réf. {$ref}.";
+        $meta = ['icon' => 'fa-clipboard-list', 'movement_reference' => $ref, 'warehouse_id' => $warehouseId];
+        foreach (User::where('role', 'dtl')->where('is_active', true)->get() as $dtl) {
+            $this->notifyUser($dtl, 'Inventaire à valider', $msg, $meta + ['action_url' => '/dtl/stock-operations-pending']);
+        }
+        $this->notifyWarehouseInspectors($warehouseId, 'Inventaire saisi', $msg, $meta + ['action_url' => '/inspecteur/operations-pending']);
+    }
+
+    /** Notifie les inspecteurs couvrant un magasin — jamais hors périmètre. */
+    private function notifyWarehouseInspectors(int $warehouseId, string $title, string $message, array $meta = []): void
+    {
+        try {
+            foreach ($this->inspectorsCoveringWarehouse($warehouseId) as $inspector) {
+                $this->notifyUser($inspector, $title, $message, $meta);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Notification inspecteurs échouée : ' . $e->getMessage());
+        }
+    }
+
+    /** Supervision nationale : DTL opérationnels + module Gestion du contrôle (consultation). */
+    private function notifyMovementSupervision(string $title, string $message, array $meta = []): void
+    {
+        try {
+            $recipients = User::whereIn('role', ['dtl', 'controle'])->where('is_active', true)->get();
+            foreach ($recipients as $user) {
+                $meta2 = $meta;
+                if (!isset($meta2['action_url'])) {
+                    $meta2['action_url'] = $user->role === 'controle' ? '/controle/mouvements' : '/dtl/stock-operations-pending';
+                }
+                $this->notifyUser($user, $title, $message, $meta2);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Notification supervision échouée : ' . $e->getMessage());
         }
     }
 
@@ -1086,6 +1420,20 @@ class WarehouseStockService
                 $this->auditMovement($user, 'stock_movement.verify', $m,
                     "Mouvement {$m->reference} vérifié (delta {$delta}) — intégré au stock officiel");
 
+                // Le magasinier créateur est informé de la validation de son opération.
+                if ($m->created_by && $m->created_by !== $user->id) {
+                    $creator = User::find($m->created_by);
+                    if ($creator) {
+                        $this->notifyUser($creator, 'Mouvement validé',
+                            "Votre mouvement {$m->reference} a été vérifié par {$user->name} et intégré au stock officiel.",
+                            [
+                                'icon' => 'fa-check-circle',
+                                'movement_reference' => $m->reference,
+                                'action_url' => $creator->role === 'magasinier' ? "/magasinier/recus/{$m->reference}" : null,
+                            ]);
+                    }
+                }
+
                 return ['ok' => true, 'movement' => $m->fresh(), 'delta' => $delta];
             });
         } catch (\Throwable $e) {
@@ -1116,6 +1464,20 @@ class WarehouseStockService
         $m->update(['status' => 'rejetee', 'rejection_reason' => $reason]);
         $this->auditMovement($user, 'stock_movement.reject', $m,
             "Mouvement {$m->reference} rejeté : {$reason}");
+
+        // Le magasinier créateur est informé du rejet et du motif — correction requise.
+        if ($m->created_by && $m->created_by !== $user->id) {
+            $creator = User::find($m->created_by);
+            if ($creator) {
+                $this->notifyUser($creator, 'Mouvement rejeté — correction requise',
+                    "Votre mouvement {$m->reference} a été rejeté par {$user->name}. Motif : {$reason}",
+                    [
+                        'icon' => 'fa-times-circle',
+                        'movement_reference' => $m->reference,
+                        'action_url' => $creator->role === 'magasinier' ? "/magasinier/recus/{$m->reference}" : null,
+                    ]);
+            }
+        }
 
         return ['ok' => true, 'movement' => $m->fresh()];
     }

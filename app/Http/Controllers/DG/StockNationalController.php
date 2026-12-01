@@ -44,8 +44,11 @@ class StockNationalController extends Controller
             ->groupBy('region')->orderByDesc('stock')->get();
 
         // Top produits (denrées) par quantité mouvementée sur 30 jours
-        $parProduit = StockMovement::where('created_at', '>=', $now->copy()->subDays(30))
-            ->whereNotNull('reason')->selectRaw('reason, SUM(quantity) as total')
+        // Nom officiel du catalogue lorsque le mouvement est rattaché à un produit.
+        $parProduit = StockMovement::where('stock_movements.created_at', '>=', $now->copy()->subDays(30))
+            ->whereNotNull('reason')
+            ->leftJoin('products', 'products.id', '=', 'stock_movements.product_id')
+            ->selectRaw("COALESCE(products.name, stock_movements.reason) as reason, SUM(stock_movements.quantity) as total")
             ->groupBy('reason')->orderByDesc('total')->limit(8)->get();
 
         // Activité 30 jours : entrées vs sorties par jour

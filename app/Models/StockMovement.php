@@ -20,6 +20,7 @@ class StockMovement extends Model
         'reason',
         'reference',
         'created_by',
+        'product_id',
         'produit',
         'unite',
         'prix_unitaire',
@@ -50,6 +51,14 @@ class StockMovement extends Model
         'quantity_after' => 'decimal:2',
         'validated_at' => 'datetime',
     ];
+
+    /**
+     * Produit officiel du catalogue CSAR.
+     */
+    public function product()
+    {
+        return $this->belongsTo(Product::class);
+    }
 
     /**
      * Opération de stock à l'origine du mouvement (circuit DG→DTL→Inspecteur→Magasinier).

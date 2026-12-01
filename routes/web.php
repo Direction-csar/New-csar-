@@ -495,6 +495,13 @@ Route::prefix('dg')->name('dg.')->group(function () {
         Route::post('/stock-operations/{id}/cancel', [App\Http\Controllers\StockOperations\OperationController::class, 'cancel'])->name('stock-operations.cancel');
         Route::post('/stock-operations/{id}/reject', [App\Http\Controllers\StockOperations\OperationController::class, 'reject'])->name('stock-operations.reject');
 
+        // Notifications métier du portail (cloche, badge, page dédiée)
+        Route::get('/notifications', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'index'])->name('notifications.index');
+        Route::get('/notifications/feed', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'feed'])->name('notifications.feed');
+        Route::get('/notifications/{id}/open', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'open'])->name('notifications.open');
+        Route::post('/notifications/{id}/mark-read', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'markAsRead'])->name('notifications.mark-read');
+        Route::post('/notifications/mark-all-read', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-read');
+
         // Affectations inspecteurs ↔ magasins (périmètre de contrôle)
         Route::get('/inspecteur-affectations', [App\Http\Controllers\StockOperations\InspectorAssignmentController::class, 'index'])->name('inspector-assignments.index');
         Route::post('/inspecteur-affectations', [App\Http\Controllers\StockOperations\InspectorAssignmentController::class, 'store'])->name('inspector-assignments.store');
@@ -508,7 +515,9 @@ Route::prefix('dg')->name('dg.')->group(function () {
         Route::get('/stock-reports', [App\Http\Controllers\Reports\StockReportController::class, 'index'])->name('stock-reports.index');
         Route::post('/stock-reports/generate', [App\Http\Controllers\Reports\StockReportController::class, 'generate'])->name('stock-reports.generate');
         Route::get('/stock-reports/{export}/download', [App\Http\Controllers\Reports\StockReportController::class, 'download'])->name('stock-reports.download');
-        Route::get('/stocks', [App\Http\Controllers\DG\StockController::class, 'index'])->name('stocks.index');
+        // Ancienne page « Stocks » fusionnée dans « Situation des stocks » (stats naïves basées sur les mouvements,
+        // fonctionnalité redondante) — redirection conservée pour compatibilité des liens existants.
+        Route::get('/stocks', fn () => redirect()->route('dg.situation-stocks.index'))->name('stocks.index');
         Route::get('/stocks/{id}', [App\Http\Controllers\DG\StockController::class, 'show'])->name('stocks.show');
 
         // Consultation du personnel (lecture seule)
@@ -1516,6 +1525,13 @@ Route::middleware(['direction:dtl'])->prefix('dtl')->name('dtl.')->group(functio
     Route::post('/stock-operations/{id}/assign-inspector', [\App\Http\Controllers\StockOperations\OperationController::class, 'assignInspector'])->name('stock-operations.assign-inspector');
     Route::post('/stock-operations/{id}/reject', [\App\Http\Controllers\StockOperations\OperationController::class, 'reject'])->name('stock-operations.reject');
 
+    // Notifications métier du portail
+    Route::get('/notifications', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/feed', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'feed'])->name('notifications.feed');
+    Route::get('/notifications/{id}/open', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifications/{id}/mark-read', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'markAsRead'])->name('notifications.mark-read');
+    Route::post('/notifications/mark-all-read', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-read');
+
     // Affectations inspecteurs ↔ magasins (périmètre de contrôle)
     Route::get('/inspecteur-affectations', [\App\Http\Controllers\StockOperations\InspectorAssignmentController::class, 'index'])->name('inspector-assignments.index');
     Route::post('/inspecteur-affectations', [\App\Http\Controllers\StockOperations\InspectorAssignmentController::class, 'store'])->name('inspector-assignments.store');
@@ -1629,6 +1645,13 @@ Route::middleware(['direction:magasinier'])->prefix('magasinier')->name('magasin
     Route::post('/operations/{id}/execute', [\App\Http\Controllers\StockOperations\OperationController::class, 'execute'])->name('stock-operations.execute');
     Route::get('/operations-pending', [\App\Http\Controllers\StockOperations\OperationController::class, 'pending'])->name('stock-operations.pending');
     Route::post('/operations-pending/{id}/confirm-receipt', [\App\Http\Controllers\StockOperations\OperationController::class, 'confirmReceipt'])->name('stock-operations.pending.confirm');
+
+    // Notifications métier du portail
+    Route::get('/notifications', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/feed', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'feed'])->name('notifications.feed');
+    Route::get('/notifications/{id}/open', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifications/{id}/mark-read', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'markAsRead'])->name('notifications.mark-read');
+    Route::post('/notifications/mark-all-read', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-read');
 });
 
 // === PORTAIL INSPECTEUR ===
@@ -1640,6 +1663,7 @@ Route::prefix('inspecteur')->name('inspecteur.')->group(function () {
 
 Route::middleware(['direction:inspecteur'])->prefix('inspecteur')->name('inspecteur.')->group(function () {
     Route::get('/', [\App\Http\Controllers\Inspecteur\StockDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/magasins', [\App\Http\Controllers\Inspecteur\StockDashboardController::class, 'magasins'])->name('magasins.index');
     Route::get('/missions', [\App\Http\Controllers\Inspecteur\MissionController::class, 'index'])->name('missions.index');
     Route::get('/missions/{id}', [\App\Http\Controllers\Inspecteur\MissionController::class, 'show'])->name('missions.show');
     Route::post('/missions/{id}/start', [\App\Http\Controllers\Inspecteur\MissionController::class, 'start'])->name('missions.start');
@@ -1656,6 +1680,40 @@ Route::middleware(['direction:inspecteur'])->prefix('inspecteur')->name('inspect
     Route::post('/operations-pending/{id}/verify', [\App\Http\Controllers\StockOperations\OperationController::class, 'verifyMovement'])->name('stock-operations.pending.verify');
     Route::post('/operations-pending/{id}/reject', [\App\Http\Controllers\StockOperations\OperationController::class, 'rejectMovement'])->name('stock-operations.pending.reject');
     Route::post('/operations-pending/{id}/confirm-receipt', [\App\Http\Controllers\StockOperations\OperationController::class, 'confirmReceipt'])->name('stock-operations.pending.confirm');
+
+    // Notifications métier du portail
+    Route::get('/notifications', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/feed', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'feed'])->name('notifications.feed');
+    Route::get('/notifications/{id}/open', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifications/{id}/mark-read', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'markAsRead'])->name('notifications.mark-read');
+    Route::post('/notifications/mark-all-read', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-read');
+});
+
+// === MODULE GESTION DU CONTRÔLE — centralisation nationale (consultation & reporting) ===
+// Distinct du portail Inspecteur : vision nationale en lecture seule.
+// Accessible au rôle « controle » ainsi qu'à la DG/DTL/admin pour supervision —
+// SANS aucun droit de validation ou d'exécution opérationnelle.
+Route::prefix('controle')->name('controle.')->group(function () {
+    Route::get('/login', fn () => app(\App\Http\Controllers\Auth\DirectionLoginController::class)->showLoginForm('controle'))->name('login');
+    Route::post('/login', fn (\Illuminate\Http\Request $request) => app(\App\Http\Controllers\Auth\DirectionLoginController::class)->login($request, 'controle'))->name('login.submit');
+    Route::post('/logout', fn (\Illuminate\Http\Request $request) => app(\App\Http\Controllers\Auth\DirectionLoginController::class)->logout($request, 'controle'))->name('logout');
+});
+
+Route::middleware(['direction:controle'])->prefix('controle')->name('controle.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Controle\ControleController::class, 'dashboard'])->name('dashboard');
+    Route::get('/operations', [\App\Http\Controllers\Controle\ControleController::class, 'operations'])->name('operations.index');
+    Route::get('/operations/{id}', [\App\Http\Controllers\Controle\ControleController::class, 'operationShow'])->name('operations.show');
+    Route::get('/mouvements', [\App\Http\Controllers\Controle\ControleController::class, 'mouvements'])->name('mouvements.index');
+    Route::get('/inspections', [\App\Http\Controllers\Controle\ControleController::class, 'inspections'])->name('inspections.index');
+    Route::get('/anomalies', [\App\Http\Controllers\Controle\ControleController::class, 'anomalies'])->name('anomalies.index');
+    Route::get('/historique', [\App\Http\Controllers\Controle\ControleController::class, 'historique'])->name('historique.index');
+
+    // Notifications métier du module
+    Route::get('/notifications', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/feed', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'feed'])->name('notifications.feed');
+    Route::get('/notifications/{id}/open', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifications/{id}/mark-read', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'markAsRead'])->name('notifications.mark-read');
+    Route::post('/notifications/mark-all-read', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-read');
 });
 
 Route::middleware(['direction:inspecteur'])->prefix('archives/inspecteur')->name('archives.inspecteur.')->group(function () {

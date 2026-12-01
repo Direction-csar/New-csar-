@@ -131,7 +131,7 @@ class StockOperationApiController extends Controller
         $user = $this->user($request);
         if ($r = $this->denyRole($user, ['inspecteur', 'magasinier', 'admin', 'super_admin'])) return $r;
 
-        $op = StockOperation::with(['warehouse', 'destinationWarehouse', 'movements'])->findOrFail($id);
+        $op = StockOperation::with(['warehouse', 'destinationWarehouse', 'movements.product:id,name,unit', 'product:id,name,unit,category'])->findOrFail($id);
 
         if ($user->role === 'inspecteur'
             && ($op->assigned_inspector_id !== $user->id

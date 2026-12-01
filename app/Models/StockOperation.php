@@ -40,7 +40,7 @@ class StockOperation extends Model
 
     protected $fillable = [
         'reference', 'type', 'warehouse_id', 'destination_warehouse_id',
-        'produit', 'unite', 'format',
+        'product_id', 'produit', 'unite', 'format',
         'quantity_requested', 'quantity_requested_kg',
         'quantity_executed', 'quantity_executed_kg',
         'instructions', 'dtl_comment', 'inspector_comment',
@@ -63,6 +63,11 @@ class StockOperation extends Model
         'executed_at' => 'datetime',
         'verified_at' => 'datetime',
     ];
+
+    public function product()
+    {
+        return $this->belongsTo(Product::class);
+    }
 
     public function warehouse()
     {

@@ -344,7 +344,7 @@ class ReportsController extends Controller
 
     private function stocksReport(?string $dateFrom, ?string $dateTo): array
     {
-        $query = StockMovement::query()->with('warehouse')->orderBy('created_at');
+        $query = StockMovement::query()->with(['warehouse', 'product'])->orderBy('created_at');
         if ($dateFrom) $query->whereDate('created_at', '>=', $dateFrom);
         if ($dateTo) $query->whereDate('created_at', '<=', $dateTo);
 
@@ -353,7 +353,7 @@ class ReportsController extends Controller
             'headers' => ['Entrepôt', 'Produit', 'Type', 'Quantité', 'Statut', 'Date'],
             'rows' => $query->get()->map(fn ($m) => [
                 $m->warehouse?->name,
-                $m->produit,
+                $m->product?->name ?? $m->produit,
                 $m->type,
                 $m->quantity,
                 $m->status,

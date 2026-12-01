@@ -33,7 +33,12 @@ class Product extends Model
 
     public function stockMovements()
     {
-        return $this->hasMany(StockMovement::class, 'produit', 'name');
+        return $this->hasMany(StockMovement::class);
+    }
+
+    public function stockOperations()
+    {
+        return $this->hasMany(StockOperation::class);
     }
 
     // Scopes

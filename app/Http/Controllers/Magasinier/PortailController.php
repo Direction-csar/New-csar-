@@ -150,7 +150,7 @@ class PortailController extends Controller
         $data = $request->validate([
             'movement_date' => 'required|date',
             'label' => 'required|string|max:200',
-            'product' => 'required|string|max:100',
+            'product' => 'required|integer|min:1',
             'format' => 'required|numeric|min:0.01',
             'position' => 'nullable|string|max:50',
             'movement_type' => 'required|in:entry,exit,adjustment,report',
@@ -159,12 +159,14 @@ class PortailController extends Controller
             'observation' => 'nullable|string|max:1000',
         ]);
 
-        $produit = collect($this->stock->products())->firstWhere('name', $data['product']);
+        $produit = collect($this->stock->products())->firstWhere('id', (int) $data['product']);
         abort_unless($produit, 422, 'Produit inconnu.');
         $format = rtrim(rtrim(number_format((float) $data['format'], 2, '.', ''), '0'), '.');
         // Même convention que l'APK : « Produit [50kg] — motif ».
         $data['label'] = "{$produit['name']} [{$format}{$produit['unit']}] — {$data['label']}";
-        unset($data['product'], $data['format']);
+        $data['product_id'] = (int) $produit['id'];
+        $data['format'] = (float) $format;
+        unset($data['product']);
 
         $result = $this->stock->recordMovement($this->user(), $data + ['warehouse_id' => $wh->id]);
 
@@ -193,18 +195,20 @@ class PortailController extends Controller
             'destination_warehouse_id' => 'required|exists:warehouses,id|different:warehouse_id',
             'movement_date' => 'required|date',
             'label' => 'required|string|max:200',
-            'product' => 'required|string|max:100',
+            'product' => 'required|integer|min:1',
             'format' => 'required|numeric|min:0.01',
             'sacs' => 'required|numeric|min:0.01',
             'kg' => 'required|numeric|min:0.01',
             'observation' => 'nullable|string|max:1000',
         ]);
 
-        $produit = collect($this->stock->products())->firstWhere('name', $data['product']);
+        $produit = collect($this->stock->products())->firstWhere('id', (int) $data['product']);
         abort_unless($produit, 422, 'Produit inconnu.');
         $format = rtrim(rtrim(number_format((float) $data['format'], 2, '.', ''), '0'), '.');
         $data['label'] = "{$produit['name']} [{$format}{$produit['unit']}] — {$data['label']}";
-        unset($data['product'], $data['format']);
+        $data['product_id'] = (int) $produit['id'];
+        $data['format'] = (float) $format;
+        unset($data['product']);
 
         $result = $this->stock->recordTransfer($this->user(), $data);
 
@@ -221,6 +225,7 @@ class PortailController extends Controller
     {
         return view('magasinier.inventaires.create', [ 'direction' => 'magasinier', 'directionLabel' => 'Magasin & Gestion des stocks' ] + [
             'warehouses' => $this->stock->accessibleWarehouses($this->user()),
+            'products' => $this->stock->products(),
         ]);
     }
 
@@ -230,10 +235,22 @@ class PortailController extends Controller
             'warehouse_id' => 'required|exists:warehouses,id',
             'movement_date' => 'required|date',
             'label' => 'required|string|max:255',
-            'theoretical_sacs' => 'required|numeric|min:0',
+            'product' => 'required|integer|min:1',
+            'format' => 'required|numeric|min:0.01',
+            'theoretical_sacs' => 'nullable|numeric|min:0',
             'actual_sacs' => 'required|numeric|min:0',
             'observation' => 'nullable|string|max:1000',
         ]);
+
+        // Inventaire par produit : catalogue officiel, libellé canonique.
+        $produit = collect($this->stock->products())->firstWhere('id', (int) $data['product']);
+        abort_unless($produit, 422, 'Produit inconnu.');
+        $format = rtrim(rtrim(number_format((float) $data['format'], 2, '.', ''), '0'), '.');
+        $data['label'] = "{$produit['name']} [{$format}{$produit['unit']}] — {$data['label']}";
+        $data['product_id'] = (int) $produit['id'];
+        $data['format'] = (float) $format;
+        $data['theoretical_sacs'] = (float) ($data['theoretical_sacs'] ?? 0);
+        unset($data['product']);
 
         $result = $this->stock->recordInventory($this->user(), $data);
 

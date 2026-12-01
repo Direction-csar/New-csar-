@@ -69,6 +69,14 @@ class WarehouseKeeperController extends Controller
             });
         }
 
+        // Inspecteur : strictement limité à son périmètre d'affectation —
+        // la restriction s'applique côté serveur, pas seulement dans l'interface.
+        if ($user->role === 'inspecteur') {
+            $scope = app(\App\Services\Magasin\WarehouseStockService::class)
+                ->inspectorScopeWarehouseIds($user);
+            $query->whereIn('id', $scope ?: [0]);
+        }
+
         $warehouses = $query->select('id', 'name', 'address as location', 'capacity', 'current_stock', 'status')
             ->orderBy('name')
             ->get();
@@ -135,9 +143,23 @@ class WarehouseKeeperController extends Controller
         if ($resp = $this->warehouseWriteGuard($user)) {
             return $resp;
         }
+
+        // Catalogue officiel : produit existant, actif, format autorisé.
+        // Compatibilité ascendante : un ancien libellé « Riz [25kg] » exact
+        // reste accepté, mais est converti en product_id + libellé canonique.
+        $catalog = app(\App\Services\Magasin\ProductCatalogService::class);
+        $resolution = $catalog->resolveForMovementPayload($request->all(), true);
+        if (!$resolution['ok']) {
+            return response()->json(['message' => $resolution['message']], 422);
+        }
+        $productId = $resolution['product_id'];
+        $canonicalLabel = $resolution['label'];
+        $format = (float) $resolution['format'];
+        $request->merge(['label' => $canonicalLabel]);
+
         $type = $request->movement_type;
         $sacs = (float) $request->sacs;
-        $kg   = (float) $request->kg;
+        $kg   = $sacs > 0 ? $sacs * $format : (float) $request->kg;
 
         if ($resp = $this->denyWarehouseAccess($user, (int) $request->warehouse_id)) {
             return $resp;
@@ -161,7 +183,7 @@ class WarehouseKeeperController extends Controller
         }
 
         try {
-            $result = DB::transaction(function () use ($request, $user, $type, $sacs, $kg, $clientRef) {
+            $result = DB::transaction(function () use ($request, $user, $type, $sacs, $kg, $clientRef, $productId, $format, $resolution) {
                 // Verrou sur le magasin pour sérialiser les sorties concurrentes
                 Warehouse::where('id', $request->warehouse_id)->lockForUpdate()->first();
 
@@ -173,7 +195,7 @@ class WarehouseKeeperController extends Controller
                             'message' => 'Solde insuffisant. Disponible : ' . $balance['sacs'] . ' contenants'
                         ], 422));
                     }
-                    if ($manque = app(\App\Services\Magasin\WarehouseStockService::class)->productShortage((int) $request->warehouse_id, (string) $request->label, (float) $sacs)) {
+                    if ($manque = app(\App\Services\Magasin\WarehouseStockService::class)->productShortage((int) $request->warehouse_id, (string) $request->label, (float) $sacs, $productId)) {
                         abort(response()->json(['message' => $manque], 422));
                     }
                 }
@@ -190,7 +212,7 @@ class WarehouseKeeperController extends Controller
                 $newBalanceSacs = $balance['sacs'] + $entrySacs - $exitSacs;
                 $newBalanceKg   = $balance['kg'] + $entryKg - $exitKg;
 
-                $movement = StockMovement::create([
+                $movement = StockMovement::create(array_merge([
                     'warehouse_id'    => $request->warehouse_id,
                     'stock_id'        => null,
                     'type'            => $type,
@@ -201,9 +223,12 @@ class WarehouseKeeperController extends Controller
                     'reference'       => $ref,
                     'created_by'      => $user->id,
                     'status'          => 'en_attente',
-                ]);
+                ], $this->catalogMovementAttributes($productId, $resolution)));
 
                 $movement->metadata = json_encode([
+                    'product_id' => $productId,
+                    'format' => $format,
+                    'format_unit' => $resolution['unit'],
                     'entry_sacs' => $entrySacs,
                     'entry_kg'   => $entryKg,
                     'exit_sacs'  => $exitSacs,
@@ -241,6 +266,12 @@ class WarehouseKeeperController extends Controller
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Erreur enregistrement : ' . $e->getMessage()], 500);
         }
+
+        // Même chaîne de notification que le portail web : inspecteurs du
+        // périmètre + supervision — les saisies APK ne doivent pas échapper
+        // au workflow de contrôle.
+        app(\App\Services\Magasin\WarehouseStockService::class)
+            ->notifyMovementRecorded($user, (int) $request->warehouse_id, $type, $sacs, $result['ref']);
 
         return response()->json([
             'message' => 'Mouvement enregistré avec succès.',
@@ -318,8 +349,22 @@ class WarehouseKeeperController extends Controller
                 }
             }
 
+            // Catalogue officiel : chaque ligne synchronisée est validée —
+            // produit inexistant/inactif/format interdit = ligne rejetée.
+            $resolution = app(\App\Services\Magasin\ProductCatalogService::class)
+                ->resolveForMovementPayload($data, true);
+            if (!$resolution['ok']) {
+                $errors[] = ['index' => $idx, 'status' => 'rejected', 'message' => $resolution['message']];
+                continue;
+            }
+            $data['product_id'] = $resolution['product_id'];
+            $data['label'] = $resolution['label'];
+            if (($resolution['format'] ?? 0) > 0 && ($data['sacs'] ?? 0) > 0) {
+                $data['kg'] = (float) $data['sacs'] * (float) $resolution['format'];
+            }
+
             try {
-                $ref = DB::transaction(function () use ($data, $user, $clientRef) {
+                $ref = DB::transaction(function () use ($data, $user, $clientRef, $resolution) {
                     Warehouse::where('id', $data['warehouse_id'])->lockForUpdate()->first();
 
                     $balance = $this->calculateBalance($data['warehouse_id']);
@@ -333,7 +378,7 @@ class WarehouseKeeperController extends Controller
                         if ($data['sacs'] > $balance['sacs']) {
                             throw new \RuntimeException('Solde insuffisant (' . $balance['sacs'] . ')');
                         }
-                        if ($manque = app(\App\Services\Magasin\WarehouseStockService::class)->productShortage((int) $data['warehouse_id'], (string) $data['label'], (float) $data['sacs'])) {
+                        if ($manque = app(\App\Services\Magasin\WarehouseStockService::class)->productShortage((int) $data['warehouse_id'], (string) $data['label'], (float) $data['sacs'], (int) $data['product_id'])) {
                             throw new \RuntimeException($manque);
                         }
                         $newBalanceSacs -= $data['sacs'];
@@ -342,7 +387,7 @@ class WarehouseKeeperController extends Controller
 
                     $ref = $clientRef ?: 'STK-' . strtoupper(Str::random(8));
 
-                    StockMovement::create([
+                    StockMovement::create(array_merge([
                         'warehouse_id'    => $data['warehouse_id'],
                         'type'            => $data['movement_type'],
                         'quantity'        => $data['sacs'],
@@ -353,6 +398,9 @@ class WarehouseKeeperController extends Controller
                         'created_by'      => $user->id,
                         'status'          => 'en_attente',
                         'metadata'        => json_encode([
+                            'product_id' => $data['product_id'],
+                            'format' => $resolution['format'],
+                            'format_unit' => $resolution['unit'],
                             'entry_sacs' => in_array($data['movement_type'], ['entry', 'report']) ? $data['sacs'] : 0,
                             'entry_kg'   => in_array($data['movement_type'], ['entry', 'report']) ? $data['kg'] : 0,
                             'exit_sacs'  => $data['movement_type'] === 'exit' ? $data['sacs'] : 0,
@@ -364,12 +412,17 @@ class WarehouseKeeperController extends Controller
                             'movement_date' => $data['movement_date'],
                             'client_ref'   => $clientRef,
                         ]),
-                    ]);
+                    ], $this->catalogMovementAttributes((int) $data['product_id'], $resolution)));
 
                     // Stock officiel inchangé : en attente de vérification.
 
                     return $ref;
                 });
+
+                // Mouvement synchronisé depuis le mode hors connexion : même
+                // chaîne de contrôle qu'une saisie directe.
+                app(\App\Services\Magasin\WarehouseStockService::class)
+                    ->notifyMovementRecorded($user, (int) $data['warehouse_id'], $data['movement_type'], (float) $data['sacs'], $ref);
 
                 $results[] = ['index' => $idx, 'reference' => $ref, 'status' => 'synced'];
             } catch (\Throwable $e) {
@@ -389,37 +442,18 @@ class WarehouseKeeperController extends Controller
      */
     public function getProducts(Request $request)
     {
-        $products = \App\Models\Product::where('is_active', 1)
-            ->orderBy('category')
-            ->orderBy('name')
-            ->get(['id', 'name', 'category', 'unit', 'description', 'image'])
-            ->map(function ($p) {
-                $u = mb_strtolower(trim((string) $p->unit));
-                $isLiquid = $u === 'l' || str_starts_with($u, 'litre');
-
-                $decoded = json_decode($p->description ?? '', true);
-                $formats = [];
-                if (is_array($decoded)) {
-                    if ($isLiquid && isset($decoded['formats_l'])) {
-                        $formats = $decoded['formats_l'];
-                    } elseif (!$isLiquid && isset($decoded['formats_kg'])) {
-                        $formats = $decoded['formats_kg'];
-                    }
-                }
-                // Formats par défaut adaptés à l'unité du produit
-                if (empty($formats)) {
-                    $formats = $isLiquid ? [1, 5, 10, 20, 25] : [5, 10, 25, 50, 100];
-                }
-
-                return [
-                    'id'         => $p->id,
-                    'name'       => $p->name,
-                    'category'   => $p->category,
-                    'unit'       => $isLiquid ? 'L' : 'kg',
-                    'formats_kg' => $formats,
-                    'image_url'  => $p->image_url,
-                ];
-            });
+        // Catalogue officiel centralisé : mêmes données pour le Web et les
+        // deux APK (service partagé, aucun catalogue parallèle).
+        $products = collect(app(\App\Services\Magasin\WarehouseStockService::class)->products())
+            ->map(fn ($p) => [
+                'id'         => $p['id'],
+                'name'       => $p['name'],
+                'category'   => $p['category'],
+                'unit'       => $p['unit'],
+                'formats_kg' => $p['formats_kg'],
+                'container_label' => $p['container_label'] ?? null,
+                'image_url'  => $p['image_url'] ?? null,
+            ]);
 
         return response()->json(['products' => $products]);
     }
@@ -444,8 +478,20 @@ class WarehouseKeeperController extends Controller
         if ($resp = $this->warehouseWriteGuard($user)) {
             return $resp;
         }
+
+        // Catalogue officiel : le produit est obligatoire pour un transfert
+        // et conservé dans les deux jambes (même product_id source/destination).
+        $catalog = app(\App\Services\Magasin\ProductCatalogService::class);
+        $resolution = $catalog->resolveForMovementPayload($request->all(), true);
+        if (!$resolution['ok']) {
+            return response()->json(['message' => $resolution['message']], 422);
+        }
+        $productId = $resolution['product_id'];
+        $format = (float) $resolution['format'];
+        $request->merge(['label' => $resolution['label']]);
+
         $sacs = (float) $request->sacs;
-        $kg   = (float) $request->kg;
+        $kg   = $sacs > 0 ? $sacs * $format : (float) $request->kg;
 
         if ($resp = $this->denyWarehouseAccess($user, (int) $request->warehouse_id)) {
             return $resp;
@@ -483,9 +529,16 @@ class WarehouseKeeperController extends Controller
                     'message' => 'Solde insuffisant pour le transfert. Disponible : ' . $balanceSource['sacs'] . ' contenants'
                 ], 422);
             }
+            // Cohérence produit : la sortie porte sur le produit réellement
+            // disponible dans le magasin source (riz ≠ huile).
+            if ($manque = app(\App\Services\Magasin\WarehouseStockService::class)->productShortage((int) $request->warehouse_id, (string) $request->label, (float) $sacs, $productId)) {
+                DB::rollBack();
+                return response()->json(['message' => $manque], 422);
+            }
+
             // Sortie du magasin source
             $newBalanceSource = $balanceSource['sacs'] - $sacs;
-            $movementSource = StockMovement::create([
+            $movementSource = StockMovement::create(array_merge([
                 'warehouse_id'    => $request->warehouse_id,
                 'stock_id'        => null,
                 'type'            => 'transfer',
@@ -501,6 +554,9 @@ class WarehouseKeeperController extends Controller
                 'metadata'        => json_encode([
                     'transfer_type' => 'out',
                     'client_ref' => $clientRef,
+                    'product_id' => $productId,
+                    'format' => $format,
+                    'format_unit' => $resolution['unit'],
                     'destination_warehouse_id' => $request->destination_warehouse_id,
                     'destination_warehouse_name' => Warehouse::find($request->destination_warehouse_id)->name,
                     'entry_sacs' => 0,
@@ -513,12 +569,12 @@ class WarehouseKeeperController extends Controller
                     'movement_date' => $request->movement_date,
                     'numero_transfert' => $numeroTransfert,
                 ]),
-            ]);
+            ], $this->catalogMovementAttributes($productId, $resolution)));
 
-            // Entrée dans le magasin destination
+            // Entrée dans le magasin destination : même produit, même identifiant.
             $balanceDest = $this->calculateBalance($request->destination_warehouse_id);
             $newBalanceDest = $balanceDest['sacs'] + $sacs;
-            $movementDest = StockMovement::create([
+            $movementDest = StockMovement::create(array_merge([
                 'warehouse_id'    => $request->destination_warehouse_id,
                 'stock_id'        => null,
                 'type'            => 'entry',
@@ -531,9 +587,12 @@ class WarehouseKeeperController extends Controller
                 'entrepot_destination_id' => $request->warehouse_id,
                 'created_by'      => $user->id,
                 'status'          => 'en_attente',
-            ]);
+            ], $this->catalogMovementAttributes($productId, $resolution)));
             $movementDest->metadata = json_encode([
                 'transfer_type' => 'in',
+                'product_id' => $productId,
+                'format' => $format,
+                'format_unit' => $resolution['unit'],
                 'source_warehouse_id' => $request->warehouse_id,
                 'source_warehouse_name' => Warehouse::find($request->warehouse_id)->name,
                 'entry_sacs' => $sacs,
@@ -553,6 +612,11 @@ class WarehouseKeeperController extends Controller
             // magasin destinataire, puis vérification).
 
             DB::commit();
+
+            // Notifications identiques au portail web : inspecteurs des deux
+            // magasins + magasinier destinataire.
+            app(\App\Services\Magasin\WarehouseStockService::class)
+                ->notifyTransferRecorded($user, (int) $request->warehouse_id, (int) $request->destination_warehouse_id, $sacs, $ref, $numeroTransfert);
 
             return response()->json([
                 'message' => 'Transfert enregistré — en attente de vérification et de confirmation de réception.',
@@ -586,6 +650,17 @@ class WarehouseKeeperController extends Controller
             return $resp;
         }
 
+        // Inventaire par produit : sélection officielle obligatoire.
+        $catalog = app(\App\Services\Magasin\ProductCatalogService::class);
+        $resolution = $catalog->resolveForMovementPayload($request->all(), true);
+        if (!$resolution['ok']) {
+            return response()->json(['message' => $resolution['message']], 422);
+        }
+        $productId = $resolution['product_id'];
+        $format = (float) $resolution['format'];
+        $formatUnit = $resolution['unit'];
+        $request->merge(['label' => $resolution['label']]);
+
         if ($resp = $this->denyWarehouseAccess($user, (int) $request->warehouse_id)) {
             return $resp;
         }
@@ -597,13 +672,17 @@ class WarehouseKeeperController extends Controller
         $ref = 'INV-' . strtoupper(Str::random(8));
 
         try {
-            $movement = DB::transaction(function () use ($request, $user, $theoretical, $actual, $diff, $ref) {
+            $inventory = DB::transaction(function () use ($request, $user, $theoretical, $actual, $diff, $ref, $productId, $format, $formatUnit, $resolution) {
                 Warehouse::where('id', $request->warehouse_id)->lockForUpdate()->first();
 
-                // Référence = stock officiel (mouvements vérifiés) au moment du comptage.
-                $official = $this->calculateBalance($request->warehouse_id)['sacs'];
+                // Référence = stock officiel DU PRODUIT compté (même format),
+                // pas le solde global du magasin.
+                $stockService = app(\App\Services\Magasin\WarehouseStockService::class);
+                $official = $stockService->productFormatBalance(
+                    (int) $request->warehouse_id, $productId, $format, $formatUnit
+                );
 
-                $movement = StockMovement::create([
+                $movement = StockMovement::create(array_merge([
                     'warehouse_id'    => $request->warehouse_id,
                     'stock_id'        => null,
                     'type'            => 'adjustment',
@@ -615,14 +694,17 @@ class WarehouseKeeperController extends Controller
                     'raison_ajustement' => 'Inventaire physique',
                     'created_by'      => $user->id,
                     'status'          => 'en_attente',
-                ]);
+                ], $this->catalogMovementAttributes($productId, $resolution)));
 
                 $movement->metadata = json_encode([
                     'inventory_type' => true,
-                    'theoretical_sacs' => $theoretical,
+                    'product_id' => $productId,
+                    'format' => $format,
+                    'format_unit' => $formatUnit,
+                    'theoretical_sacs' => $official,
                     'official_sacs' => $official,
                     'actual_sacs' => $actual,
-                    'difference_sacs' => $diff,
+                    'difference_sacs' => $actual - $official,
                     'observation' => $request->observation,
                     'movement_date' => $request->movement_date,
                 ]);
@@ -631,18 +713,27 @@ class WarehouseKeeperController extends Controller
                 // Stock officiel inchangé : correction appliquée après
                 // vérification par un responsable habilité (DTL/DG).
 
-                return $movement;
+                return ['movement' => $movement, 'official' => $official];
             });
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Erreur inventaire : ' . $e->getMessage()], 500);
         }
 
+        $movement = $inventory['movement'];
+        $official = $inventory['official'];
+
+        // Validation réservée à la DTL, inspecteur du périmètre informé —
+        // identique au portail web.
+        app(\App\Services\Magasin\WarehouseStockService::class)
+            ->notifyInventoryRecorded($user, (int) $request->warehouse_id, $official, $actual, $actual - $official, $ref);
+
         return response()->json([
             'message' => 'Inventaire enregistré.',
             'reference' => $ref,
-            'theoretical_sacs' => $theoretical,
+            'product_id' => $productId,
+            'theoretical_sacs' => $official,
             'actual_sacs' => $actual,
-            'difference_sacs' => $diff,
+            'difference_sacs' => $actual - $official,
             'movement' => $movement,
         ], 201);
     }
@@ -662,113 +753,12 @@ class WarehouseKeeperController extends Controller
             return $resp;
         }
 
-        // Stock officiel : mouvements vérifiés uniquement (les 'en_attente',
-        // 'rejetee', 'anomalie' ne comptent pas encore).
-        $movements = StockMovement::where('warehouse_id', $warehouseId)
-            ->where(function ($q) {
-                $q->whereNull('status')->orWhereNotIn('status', ['en_attente', 'rejetee', 'anomalie', 'rejected']);
-            })
-            ->get(['type', 'quantity', 'quantity_before', 'quantity_after', 'reason', 'metadata', 'stock_id']);
-
-        // Analyser les métadonnées pour extraire produit et format
-        $stockByProduct = [];
-        foreach ($movements as $m) {
-            $meta = json_decode($m->metadata ?? '{}', true);
-            $reason = $m->reason ?? '';
-            // Extraire nom produit et format depuis le reason
-            // (ex: "Riz [25kg]", "Huile [20L]")
-            $productName = 'Non spécifié';
-            $formatKg = 50;
-            $formatUnit = 'kg';
-            if (preg_match('/^(.+?)\s*\[(\d+)\s*(kg|L|litres?)\]/i', $reason, $matches)) {
-                $productName = trim($matches[1]);
-                $formatKg = (int) $matches[2];
-                $formatUnit = strtolower($matches[3]) === 'kg' ? 'kg' : 'L';
-            } elseif (preg_match('/Produit:\s*(.+?)\s*\|/', $reason, $matches)) {
-                $productName = trim($matches[1]);
-                if (isset($meta['format_kg'])) $formatKg = (int) $meta['format_kg'];
-                if (isset($meta['format_unit'])) $formatUnit = $meta['format_unit'];
-            } elseif ($m->stock_id) {
-                // Mouvements saisis au back-office : nom via le lot (stocks)
-                $stock = \App\Models\Stock::find($m->stock_id);
-                if ($stock) {
-                    $productName = $stock->item_name ?: $productName;
-                    // Quantité saisie au web = quantité directe (format 1)
-                    $formatKg = 1;
-                }
-            }
-
-            $key = $productName . '|' . $formatKg . '|' . $formatUnit;
-            if (!isset($stockByProduct[$key])) {
-                $stockByProduct[$key] = [
-                    'product_name' => $productName,
-                    'format_kg' => $formatKg,
-                    'unit' => $formatUnit,
-                    'total_sacs' => 0,
-                    'total_kg' => 0,
-                ];
-            }
-
-            // Agrégation signée et unifiée : in/entry/report = +, out/exit/transfer-out = -,
-            // adjustment = écart signé (before→after)
-            $stockByProduct[$key]['total_sacs'] += $this->signedQuantity($m);
-        }
-
-        // Recalculer le total dans l'unité du produit (kg ou L)
-        foreach ($stockByProduct as $key => &$item) {
-            $item['total_kg'] = $item['total_sacs'] * $item['format_kg'];
-            $item['total_sacs'] = max(0, $item['total_sacs']);
-            $item['total_kg'] = max(0, $item['total_kg']);
-        }
-
-        unset($item);
-
-        foreach ($stockByProduct as &$item) {
-            $item['image_url'] = $this->productImageUrl($item['product_name']);
-            // Unité de secours : celle du produit en base si non détectée
-            if (($item['unit'] ?? 'kg') === 'kg') {
-                $unit = $this->productUnit($item['product_name']);
-                if ($unit !== null) $item['unit'] = $unit;
-            }
-        }
-        unset($item);
-
-        // Lots proches de la péremption (table stocks)
-        $expiring = [];
-        try {
-            $expiring = \App\Models\Stock::where('warehouse_id', $warehouseId)
-                ->where('is_active', true)
-                ->whereNotNull('expiry_date')
-                ->whereDate('expiry_date', '<=', now()->addDays(30))
-                ->where('quantity', '>', 0)
-                ->orderBy('expiry_date')
-                ->get(['item_name', 'quantity', 'expiry_date'])
-                ->map(function ($s) {
-                    $days = (int) now()->startOfDay()->diffInDays($s->expiry_date->copy()->startOfDay(), false);
-                    return [
-                        'product_name' => $s->item_name,
-                        'quantity'     => (float) $s->quantity,
-                        'expiry_date'  => $s->expiry_date->format('Y-m-d'),
-                        'days_left'    => $days,
-                        'image_url'    => $this->productImageUrl($s->item_name),
-                    ];
-                })
-                ->values()
-                ->all();
-        } catch (\Throwable $e) {
-            Log::warning('Péremption indisponible : ' . $e->getMessage());
-        }
-
-        $warehouse = Warehouse::find($warehouseId);
-
-        return response()->json([
-            'warehouse_id' => $warehouseId,
-            'warehouse_name' => $warehouse->name ?? '',
-            'warehouse_region' => $warehouse->region ?? '',
-            'total_current_sacs' => $warehouse->current_stock ?? 0,
-            'products' => array_values($stockByProduct),
-            'expiring' => $expiring,
-        ]);
+        // Délégation au service central : agrégation par produit officiel
+        // (product_id prioritaire, fallback libellés legacy) et par format.
+        // Même source de vérité que le portail magasinier web et les rapports.
+        return response()->json(
+            app(\App\Services\Magasin\WarehouseStockService::class)->stockStatus((int) $warehouseId)
+        );
     }
 
     /**
@@ -785,6 +775,13 @@ class WarehouseKeeperController extends Controller
             $query->whereHas('users', function ($q) use ($user) {
                 $q->where('id', $user->id);
             });
+        }
+
+        // Inspecteur : alertes strictement limitées à son périmètre d'affectation.
+        if ($user->role === 'inspecteur') {
+            $scope = app(\App\Services\Magasin\WarehouseStockService::class)
+                ->inspectorScopeWarehouseIds($user);
+            $query->whereIn('id', $scope ?: [0]);
         }
 
         $warehouses = $query->get(['id', 'name', 'region', 'capacity', 'current_stock']);
@@ -823,6 +820,11 @@ class WarehouseKeeperController extends Controller
 
         if (!$movement) {
             return response()->json(['message' => 'Mouvement non trouvé.'], 404);
+        }
+
+        // Le reçu d'un magasin hors périmètre n'est pas lisible (inspecteur/magasinier).
+        if ($resp = $this->denyWarehouseAccess($request->user(), (int) $movement->warehouse_id)) {
+            return $resp;
         }
 
         $meta = json_decode($movement->metadata ?? '{}', true);
@@ -919,8 +921,23 @@ class WarehouseKeeperController extends Controller
 
     private function denyWarehouseAccess($user, int $warehouseId): ?\Illuminate\Http\JsonResponse
     {
-        if (!$user || $user->role !== 'magasinier') {
-            return null; // admin / super_admin : accès libre
+        if (!$user) {
+            return response()->json(['message' => 'Non authentifié.'], 401);
+        }
+
+        if ($user->role === 'inspecteur') {
+            // Un inspecteur ne consulte que les magasins de son périmètre
+            // d'affectation — jamais les autres.
+            $allowed = app(\App\Services\Magasin\WarehouseStockService::class)
+                ->inspectorCanAccessWarehouse($user, $warehouseId);
+
+            return $allowed
+                ? null
+                : response()->json(['message' => 'Magasin hors de votre périmètre de contrôle.'], 403);
+        }
+
+        if ($user->role !== 'magasinier') {
+            return null; // admin / super_admin / dtl / dg : accès libre
         }
 
         $allowed = Warehouse::where('id', $warehouseId)
@@ -982,6 +999,25 @@ class WarehouseKeeperController extends Controller
             return [(int) $mm[1], strtolower($mm[2]) === 'kg' ? 'kg' : 'L'];
         }
         return null;
+    }
+
+    /**
+     * Attributs de traçabilité produit pour tout mouvement créé par l'API :
+     * product_id (si la colonne existe) + nom officiel dans la colonne legacy
+     * « produit » pour la compatibilité des rapports historiques.
+     *
+     * @param array{product?:\App\Models\Product} $resolution
+     */
+    private function catalogMovementAttributes(?int $productId, array $resolution): array
+    {
+        $attributes = [];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('stock_movements', 'product_id') && $productId !== null) {
+            $attributes['product_id'] = $productId;
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('stock_movements', 'produit') && isset($resolution['product'])) {
+            $attributes['produit'] = $resolution['product']->name;
+        }
+        return $attributes;
     }
 
     private function calculateBalance($warehouseId)

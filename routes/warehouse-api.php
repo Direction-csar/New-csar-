@@ -46,5 +46,11 @@ Route::prefix('v1')->name('warehouse.api.v1.')->group(function () {
         Route::post('/pending-movements/{id}/verify', [\App\Http\Controllers\Api\Mobile\StockOperationApiController::class, 'verifyMovement'])->name('pending.verify');
         Route::post('/pending-movements/{id}/reject', [\App\Http\Controllers\Api\Mobile\StockOperationApiController::class, 'rejectMovement'])->name('pending.reject');
         Route::post('/pending-movements/{id}/confirm-receipt', [\App\Http\Controllers\Api\Mobile\StockOperationApiController::class, 'confirmReceipt'])->name('pending.confirm-receipt');
+
+        // Notifications métier (même système Laravel DB que les portails Web)
+        Route::get('/notifications', [\App\Http\Controllers\Api\Mobile\MobileNotificationController::class, 'index'])->name('notifications.index');
+        Route::get('/notifications/unread-count', [\App\Http\Controllers\Api\Mobile\MobileNotificationController::class, 'unreadCount'])->name('notifications.unread-count');
+        Route::post('/notifications/read-all', [\App\Http\Controllers\Api\Mobile\MobileNotificationController::class, 'markAllRead'])->name('notifications.read-all');
+        Route::post('/notifications/{id}/read', [\App\Http\Controllers\Api\Mobile\MobileNotificationController::class, 'markRead'])->name('notifications.read');
     });
 });

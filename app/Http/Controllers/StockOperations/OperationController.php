@@ -35,6 +35,7 @@ class OperationController extends Controller
             str_starts_with($path, 'dtl/') => 'dtl',
             str_starts_with($path, 'inspecteur/') => 'inspecteur',
             str_starts_with($path, 'magasinier/') => 'magasinier',
+            str_starts_with($path, 'controle/') => 'controle',
             default => 'dg',
         };
         return [$direction, 'Opérations de stock'];
@@ -132,6 +133,7 @@ class OperationController extends Controller
             'type' => 'required|in:' . implode(',', StockOperation::TYPES),
             'warehouse_id' => 'required|exists:warehouses,id',
             'destination_warehouse_id' => 'nullable|exists:warehouses,id|different:warehouse_id',
+            'product_id' => 'required|integer|min:1',
             'produit' => 'nullable|string|max:150',
             'unite' => 'nullable|in:kg,L',
             'format' => 'nullable|integer|min:1|max:1000',
@@ -169,7 +171,7 @@ class OperationController extends Controller
 
         $inspectors = User::where('role', 'inspecteur')->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $magasiniers = Warehouse::whereIn('id', array_filter([$op->warehouse_id, $op->destination_warehouse_id]))
-            ->with('users:id,name,role')
+            ->with('users:id,name,role,warehouse_id')
             ->get()
             ->flatMap->users
             ->where('role', 'magasinier')

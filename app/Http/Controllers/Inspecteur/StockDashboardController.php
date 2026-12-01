@@ -65,6 +65,39 @@ class StockDashboardController extends Controller
 
         return view('inspecteur.stock-dashboard', compact(
             'warehouses', 'stats', 'aTraiter', 'mouvements', 'receptions', 'historiques', 'magasiniers'
-        ) + ['direction' => 'inspecteur', 'directionLabel' => 'Gestion du contrôle', 'portal' => 'inspecteur', 'portalLabel' => 'Gestion du contrôle']);
+        ) + ['direction' => 'inspecteur', 'directionLabel' => 'Portail Inspecteur', 'portal' => 'inspecteur', 'portalLabel' => 'Portail Inspecteur']);
+    }
+
+    /**
+     * Magasins officiellement affectés à l'inspecteur — périmètre de contrôle.
+     * Jamais les magasins hors affectation.
+     */
+    public function magasins()
+    {
+        $user = Auth::guard('inspecteur')->user();
+        abort_unless($user && in_array($user->role, ['inspecteur', 'admin'], true), 403);
+
+        $scopeIds = $this->stock->inspectorScopeWarehouseIds($user) ?? [];
+
+        $warehouses = Warehouse::whereIn('id', $scopeIds)->orderBy('name')->get();
+        $magasiniers = User::where('role', 'magasinier')
+            ->whereIn('warehouse_id', $scopeIds)
+            ->get(['id', 'name', 'email', 'warehouse_id', 'is_active'])
+            ->groupBy('warehouse_id');
+
+        $stocks = [];
+        foreach ($warehouses as $wh) {
+            $stocks[$wh->id] = $this->stock->balance($wh->id);
+        }
+
+        return view('inspecteur.magasins', [
+            'warehouses' => $warehouses,
+            'magasiniers' => $magasiniers,
+            'stocks' => $stocks,
+            'direction' => 'inspecteur',
+            'directionLabel' => 'Portail Inspecteur',
+            'portal' => 'inspecteur',
+            'portalLabel' => 'Portail Inspecteur',
+        ]);
     }
 }
