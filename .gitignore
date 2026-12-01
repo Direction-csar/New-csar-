@@ -80,3 +80,10 @@ distribution-app/.dart_tool/
 /storage/app/private/
 /storage/app/public/
 .env.recette
+
+# Artefacts temporaires des audits CSAR Stock (phases 8-11) — scripts jetables, captures, sauvegardes locales sensibles
+/_*.php
+/_captures/
+/_demo_out.txt
+/database/.env.recette-backup
+/storage/app/audit-stock-*.json
