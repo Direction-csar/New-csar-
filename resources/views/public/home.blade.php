@@ -4223,28 +4223,13 @@ setTimeout(() => {
     <h2>Nos Partenaires</h2>
     <div class="marquee-home">
       <div class="track">
+        @php $marqueePartners = \App\Support\PartnerCatalog::marquee(); @endphp
         @for($dup=0;$dup<2;$dup++)
-          <a href="https://fsrp.araa.org/fr" target="_blank" rel="noopener nofollow" title="FSRP">
-            <img src="{{ asset('images/partners/fsrp.png') }}" alt="FSRP">
+          @foreach($marqueePartners as $mp)
+          <a href="{{ $mp['website'] }}" target="_blank" rel="noopener nofollow" title="{{ $mp['title'] }}">
+            <img src="{{ $mp['logo_url'] }}" alt="{{ $mp['title'] }}" loading="lazy">
           </a>
-          <a href="https://www.jica.go.jp/french/" target="_blank" rel="noopener nofollow" title="JICA">
-            <img src="{{ asset('images/partners/jica.jpg') }}" alt="JICA">
-          </a>
-          <a href="https://www.araa.org/fr" target="_blank" rel="noopener nofollow" title="ARAA">
-            <img src="{{ asset('images/logos/logo arra.png') }}" alt="ARAA">
-          </a>
-          <a href="https://fr.wfp.org/" target="_blank" rel="noopener nofollow" title="PAM">
-            <img src="{{ asset('images/logos/logo pam.jpeg') }}" alt="PAM">
-          </a>
-          <a href="https://recrute.ansd.sn/" target="_blank" rel="noopener nofollow" title="ANSD">
-            <img src="{{ asset('images/partners/ansd.png') }}" alt="ANSD">
-          </a>
-          <a href="https://www.fongip.sn/" target="_blank" rel="noopener nofollow" title="FONGIP">
-            <img src="{{ asset('images/partners/fongip.jpeg') }}" alt="FONGIP">
-          </a>
-          <a href="https://www.saudia.com/" target="_blank" rel="noopener nofollow" title="Saudia">
-            <img src="{{ asset('images/logos/logo arabie saudia.png') }}" alt="Saudia">
-          </a>
+          @endforeach
         @endfor
       </div>
     </div>

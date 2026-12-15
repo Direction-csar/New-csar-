@@ -1,43 +1,88 @@
 <?php
 
 return [
-    // Hero
-    'hero_title' => 'À propos du CSAR',
-    'hero_subtitle' => 'Découvrez notre mission, notre vision, nos valeurs et notre historique.',
+    // Hero (couverture)
+    'hero_title' => 'Commissariat à la Sécurité Alimentaire et à la Résilience',
+    'hero_subtitle' => 'Prévenir - Protéger - Renforcer',
+    'hero_tagline' => '« Au service de la sécurité alimentaire durable du Sénégal »',
+    'legal_mention' => 'Établissement Public à caractère Administratif — Décret n°2024-11 du 5 janvier 2024',
 
-    // Section CSAR
-    'csar_title' => 'Le Commissariat à la Sécurité Alimentaire et à la Résilience',
-    'csar_intro' => 'Le CSAR est une institution publique chargée de garantir la sécurité alimentaire et de renforcer la résilience des populations vulnérables au Sénégal.',
-    'csar_mission' => 'Notre mission consiste à coordonner les interventions d\'urgence, gérer les stocks stratégiques et développer des programmes de résilience durable.',
+    // Section CSAR (Qui sommes-nous ?)
+    'csar_title' => 'Qui sommes-nous ?',
+    'csar_identity' => 'Identité institutionnelle',
+    'csar_intro' => 'Le CSAR est un Établissement Public à caractère Administratif (EPA), présent auprès des populations depuis 1974 et réformé par le Décret n°2024-11 du 5 janvier 2024.',
+    'csar_mission' => 'Avec plus de 50 ans d\'expertise, il est le bras opérationnel de l\'État en matière de sécurité alimentaire et de résilience au Sénégal. Le CSAR conjugue ancrage territorial, veille permanente des marchés et gestion des stocks stratégiques pour construire une résilience durable face aux crises alimentaires.',
     'csar_full_name' => 'Commissariat à la Sécurité Alimentaire et à la Résilience',
 
     // Section Fondation
     'foundation_title' => 'Notre Fondation',
     'foundation_subtitle' => 'Les piliers qui guident nos actions au quotidien',
-    'foundation_mission' => 'Mission',
-    'foundation_mission_text' => 'Assurer la sécurité alimentaire et nutritionnelle des populations sénégalaises, particulièrement les plus vulnérables, en développant des systèmes de prévention, d\'alerte précoce et d\'intervention d\'urgence.',
-    'foundation_vision' => 'Vision',
-    'foundation_vision_text' => 'Devenir le leader régional en matière de sécurité alimentaire et de résilience, en créant un Sénégal où chaque citoyen a accès à une alimentation suffisante, saine et nutritive en toutes circonstances.',
-    'foundation_values' => 'Valeurs',
-    'foundation_value_equity' => 'Équité',
-    'foundation_value_integrity' => 'Intégrité',
-    'foundation_value_transparency' => 'Transparence',
-    'foundation_value_commitment' => 'Engagement',
-    'foundation_value_innovation' => 'Innovation',
+    'foundation_mission' => 'Notre Mission',
+    'foundation_mission_text' => 'Garantir durablement la sécurité alimentaire, renforcer la résilience des populations, en collaboration avec les parties prenantes.',
+    'foundation_vision' => 'Notre Vision à l\'horizon 2035',
+    'foundation_vision_text' => 'Devenir la structure de référence en matière de sécurité alimentaire et de résilience.',
+    'foundation_values' => 'Nos Valeurs - Nos Principes d\'action',
+    'values_col_value' => 'Valeur',
+    'values_col_principle' => 'Principe',
+    'value_collaboration' => 'Collaboration',
+    'value_collaboration_text' => 'Approche concertée, partage des ressources et des connaissances entre toutes les parties prenantes',
+    'value_solidarity' => 'Solidarité',
+    'value_solidarity_text' => 'Équité dans l\'action, humilité et redistribution au bénéfice des plus vulnérables',
+    'value_anticipation' => 'Anticipation',
+    'value_anticipation_text' => 'Intégration des scénarios de crise, préparation proactive pour une réponse efficace',
+    'value_accountability' => 'Redevabilité',
+    'value_accountability_text' => 'Traçabilité, transparence et obligation de rendre compte des résultats',
 
-    // Objectifs stratégiques
-    'objectives_title' => 'Objectifs stratégiques (jusqu\'en 2028)',
-    'objectives_subtitle' => 'Nos actions concrètes pour la sécurité alimentaire de demain',
-    'obj_storage' => 'Renforcer les capacités de stockage et distribution',
-    'obj_storage_text' => 'Développer et moderniser l\'infrastructure de stockage stratégique pour garantir une disponibilité alimentaire continue.',
-    'obj_innovation' => 'Promouvoir des innovations agricoles',
-    'obj_innovation_text' => 'Encourager l\'adoption de technologies modernes et de pratiques durables pour améliorer la productivité agricole.',
-    'obj_alert' => 'Améliorer les systèmes d\'alerte précoce',
-    'obj_alert_text' => 'Développer des mécanismes de surveillance et d\'alerte pour anticiper et prévenir les crises alimentaires.',
-    'obj_community' => 'Renforcer les capacités communautaires',
-    'obj_community_text' => 'Former et accompagner les communautés locales pour développer leur autonomie et leur résilience alimentaire.',
-    'obj_governance' => 'Optimiser la gouvernance et la coordination',
-    'obj_governance_text' => 'Améliorer la coordination entre les différents acteurs pour une réponse plus efficace aux défis alimentaires.',
+    // Missions
+    'missions_title' => 'Nos Missions',
+    'missions_subtitle' => 'Ce que nous faisons',
+    'mission_1' => 'Réguler les marchés de céréales locales et étudier le marché céréalier en liaison avec les autres services concernés ;',
+    'mission_2' => 'Participer à l\'identification et au suivi des zones à risques alimentaires ;',
+    'mission_3' => 'Prévenir et gérer les risques liés à l\'insécurité alimentaire par des actions de résilience en collaboration avec les Ministères sectoriels ;',
+    'mission_4' => 'Coordonner et mettre en œuvre des projets et programmes en matière de sécurité alimentaire et de résilience ;',
+    'mission_5' => 'Gérer les stocks de sécurité alimentaire de l\'État ;',
+    'mission_6' => 'Élaborer et mettre en œuvre des plans de réponse à l\'insécurité alimentaire et à la malnutrition ;',
+    'mission_7' => 'Participer à l\'élaboration de toute politique de sécurité alimentaire et de résilience.',
+
+    // Chiffres clés
+    'stats_title' => 'Nos Chiffres Clés',
+    'stats_subtitle' => 'Le CSAR en quelques chiffres',
+    'stat_warehouses' => 'Magasins de stockage sur le territoire national',
+    'stat_inspections' => 'Inspections régionales',
+    'stat_markets' => 'Marchés suivis par le SIM',
+    'stat_products' => 'Produits surveillés par le SIM',
+    'stat_years' => 'Années d\'expertise',
+
+    // Axes d'intervention
+    'objectives_title' => 'Nos Axes d\'intervention',
+    'objectives_subtitle' => 'Cinq axes pour une sécurité alimentaire durable et une résilience renforcée',
+    'objective_label' => 'Objectif',
+    'axis_1' => 'Axe 1 : Sécurité alimentaire',
+    'axis_1_text' => 'Améliorer l\'accès équitable, physiquement et économiquement, à une alimentation adéquate pour les populations vulnérables, tout en renforçant les mécanismes de régulation et de stabilisation du marché intérieur.',
+    'axis_2' => 'Axe 2 : Résilience et filets sociaux',
+    'axis_2_text' => 'Réduire la vulnérabilité structurelle des communautés rurales et périurbaines, renforcer leur capacité d\'adaptation face aux chocs climatiques et socio-économiques, et bâtir des moyens de subsistance durables.',
+    'axis_3' => 'Axe 3 : Innovation et digitalisation',
+    'axis_3_text' => 'Moderniser l\'appareil d\'information et d\'intervention pour un pilotage institutionnel réactif, transparent, efficient et rigoureusement adossé à des données probantes.',
+    'axis_4' => 'Axe 4 : Renforcement institutionnel et bonne gouvernance',
+    'axis_4_text' => 'Mettre à niveau les infrastructures administratives et logistiques, valoriser le capital humain et optimiser les règles de gestion administrative pour garantir une performance organisationnelle durable.',
+    'axis_5' => 'Axe 5 : Partenariats et mobilisation de ressources',
+    'axis_5_text' => 'Diversifier les sources de financement, dynamiser la coopération internationale multilatérale et bilatérale, et attirer des investissements privés pour démultiplier l\'impact des interventions du CSAR.',
+
+    // Partenaires
+    'partner_title' => 'Nous agissons ensemble',
+    'partner_subtitle' => 'Nos partenaires techniques et financiers',
+    'partner_all' => 'Voir tous nos partenaires',
+    'partners' => [
+        'pam' => 'Programme Alimentaire Mondial (PAM)',
+        'fao' => 'Organisation des Nations Unies pour l\'Alimentation et l\'Agriculture (FAO)',
+        'bm' => 'Banque Mondiale',
+        'bad' => 'Banque Africaine de Développement (BAD)',
+        'araa' => 'Agence Régionale pour l\'Agriculture et l\'Alimentation / CEDEAO',
+        'arabie' => 'Royaume d\'Arabie Saoudite',
+        'japon' => 'Gouvernement du Japon',
+        'counterpart' => 'Counterpart International',
+        'qatar' => 'Qatar Charity',
+    ],
 
     // Historique
     'history_title' => 'Notre Historique',
