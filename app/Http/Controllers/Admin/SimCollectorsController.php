@@ -29,11 +29,15 @@ class SimCollectorsController extends Controller
 
             $collectors = $query->latest()->paginate(20);
             $markets = \App\Models\SimMarket::where('is_active', true)
-                ->select('id', 'name', 'commune')
+                ->with('department.region')
                 ->orderBy('name')
                 ->get();
+            $stats = [
+                'total' => SimCollector::count(),
+                'active' => SimCollector::where('status', 'active')->count(),
+            ];
 
-            return view('admin.sim.collectors.index', compact('collectors', 'markets'));
+            return view('admin.sim.collectors.index', compact('collectors', 'markets', 'stats'));
         } catch (\Exception $e) {
             Log::error('SimCollectorsController@index: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Erreur lors du chargement des collecteurs.');

@@ -620,7 +620,10 @@
                 ['label' => 'Produits', 'icon' => 'fa-seedling', 'url' => route('admin.products.index'), 'active' => request()->routeIs('admin.products.*')],
             ]],
             ['title' => 'SIM — Marchés', 'items' => [
-                ['label' => 'Marchés & assignations', 'icon' => 'fa-store', 'url' => route('admin.sim.dashboard'), 'active' => request()->routeIs('admin.sim.dashboard')],
+                ['label' => 'Portail SIM', 'icon' => 'fa-chart-line', 'url' => route('admin.sim.dashboard'), 'active' => request()->routeIs('admin.sim.dashboard'), 'badge' => 'Ouvrir', 'badgeClass' => 'is-live'],
+                ['label' => 'Fiches de collecte', 'icon' => 'fa-clipboard-list', 'url' => route('admin.sim.fiches.index'), 'active' => request()->routeIs('admin.sim.fiches.*')],
+                ['label' => 'Carte des marchés', 'icon' => 'fa-map-location-dot', 'url' => route('admin.sim.map'), 'active' => request()->routeIs('admin.sim.map')],
+                ['label' => 'Marchés & assignations', 'icon' => 'fa-store', 'url' => route('admin.sim.markets'), 'active' => request()->routeIs('admin.sim.markets*')],
                 ['label' => 'Collecteurs SIM', 'icon' => 'fa-mobile-screen', 'url' => route('admin.sim.collectors'), 'active' => request()->routeIs('admin.sim.collectors*')],
                 ['label' => 'Suivi terrain', 'icon' => 'fa-tower-broadcast', 'url' => route('admin.sim.suivi'), 'active' => request()->routeIs('admin.sim.suivi') || request()->routeIs('admin.sim.live') || request()->routeIs('admin.sim.collectes'), 'badge' => 'Live', 'badgeClass' => 'is-live'],
             ]],

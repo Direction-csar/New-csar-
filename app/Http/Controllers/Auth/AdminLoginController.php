@@ -66,7 +66,7 @@ class AdminLoginController extends Controller
             $user = Auth::guard($this->guard)->user();
 
             // Vérifier que l'utilisateur a un rôle autorisé (admin ou rôle workflow)
-            $allowedRoles = ['admin', 'super_admin', 'signataire', 'scanneur', 'dg', 'directeur_general'];
+            $allowedRoles = ['admin', 'super_admin', 'signataire', 'scanneur', 'dg', 'directeur_general', 'sim_admin'];
             if (!in_array($user->role, $allowedRoles)) {
                 Auth::guard($this->guard)->logout();
                 RateLimiter::hit($key, 300); // 5 minutes

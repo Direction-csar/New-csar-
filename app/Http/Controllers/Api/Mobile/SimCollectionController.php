@@ -149,7 +149,9 @@ class SimCollectionController extends Controller
             'longitude'          => 'nullable|numeric|between:-180,180',
             'photos'             => 'nullable|array|max:5',
             'photos.*'           => 'string',
-            'metadata'           => 'nullable|array'
+            'metadata'           => 'nullable|array',
+            'survey_type'        => 'nullable|in:collecte,consommation',
+            'semi_wholesale_price' => 'nullable|numeric|min:0',
         ]);
 
         if ($validator->fails()) {
@@ -199,8 +201,12 @@ class SimCollectionController extends Controller
                 'longitude'          => $request->longitude,
                 'photos'             => $request->photos,
                 'metadata'           => $request->metadata,
+                'survey_type'        => $request->input('survey_type', data_get($request->metadata, 'survey_type', 'collecte')) === 'consommation' ? 'consommation' : 'collecte',
+                'semi_wholesale_price' => $request->semi_wholesale_price,
                 'sync_status'        => 'pending'
             ]);
+
+            \App\Models\SimFiche::attachReleve($collection);
 
             $collector->incrementCollectionCount();
 

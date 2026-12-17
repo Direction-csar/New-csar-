@@ -93,6 +93,7 @@
                                     <option value="comptable" {{ ($user->role ?? '') === 'comptable' ? 'selected' : '' }}>Comptable des matières</option>
                                     <option value="superviseur" {{ ($user->role ?? '') === 'superviseur' ? 'selected' : '' }}>Superviseur</option>
                                     <option value="ctc" {{ ($user->role ?? '') === 'ctc' ? 'selected' : '' }}>CTC</option>
+                                    <option value="sim_admin" {{ ($user->role ?? '') === 'sim_admin' ? 'selected' : '' }}>Administrateur SIM</option>
                                 </select>
                             </div>
 

@@ -1,4 +1,4 @@
-@extends('layouts.admin')
+@extends('layouts.sim')
 
 @section('title', 'SIM — Produits')
 
@@ -12,7 +12,7 @@
     @endif
 
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-box me-2"></i>Produits SIM</h1>
+        <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-box me-2"></i>Produits du questionnaire SIM CSAR</h1>
         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalAddProduct">
             <i class="fas fa-plus me-1"></i> Nouveau produit
         </button>
@@ -39,48 +39,41 @@
         </div>
     </div>
 
-    <div class="card shadow">
-        <div class="table-responsive">
-            <table class="table table-hover mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Ordre</th>
-                        <th>Nom</th>
-                        <th>Catégorie</th>
-                        <th>Unité</th>
-                        <th>Origine</th>
-                        <th>Actif</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($products as $p)
-                        <tr>
-                            <td>{{ $p->display_order }}</td>
-                            <td>{{ $p->name }}</td>
-                            <td>{{ $p->category?->name }}</td>
-                            <td>{{ $p->unit }}</td>
-                            <td>{{ $p->origin_type }}</td>
-                            <td>@if($p->is_active)<span class="badge bg-success">Oui</span>@else<span class="badge bg-secondary">Non</span>@endif</td>
-                            <td>
-                                <a href="{{ route('admin.sim.products.edit', $p) }}" class="btn btn-sm btn-outline-primary">Modifier</a>
-                                <form action="{{ route('admin.sim.products.destroy', $p) }}" method="post" class="d-inline" onsubmit="return confirm('Supprimer ce produit ?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="7" class="text-center text-muted">Aucun produit.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+    @forelse($categories as $c)
+        @php $rows = $grouped->get($c->id, collect()); @endphp
+        @continue($rows->isEmpty() && (request('search') || request('category_id')))
+        <div class="card shadow mb-3">
+            <div class="card-header text-white fw-bold" style="background:#16a34a">{{ $c->name }}</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr><th style="width:26%">Code</th><th>Désignation</th><th style="width:90px">Unité</th><th style="width:170px"></th></tr>
+                    </thead>
+                    <tbody>
+                        @forelse($rows as $p)
+                            <tr class="{{ $p->is_active ? '' : 'text-muted' }}">
+                                <td><code>{{ $p->code }}</code></td>
+                                <td>{{ $p->name }}@unless($p->is_active) <span class="badge bg-secondary">Inactif</span>@endunless</td>
+                                <td>{{ $p->unit }}</td>
+                                <td class="text-end">
+                                    <a href="{{ route('admin.sim.products.edit', $p) }}" class="btn btn-sm btn-warning">Modifier</a>
+                                    <form action="{{ route('admin.sim.products.destroy', $p) }}" method="post" class="d-inline" onsubmit="return confirm('Supprimer ce produit ?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="4" class="text-center text-muted">Aucun produit dans cette catégorie.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
-        @if($products->hasPages())
-            <div class="card-footer">{{ $products->links() }}</div>
-        @endif
-    </div>
+    @empty
+        <div class="alert alert-info">Aucune catégorie. Créez d'abord une catégorie.</div>
+    @endforelse
 </div>
 
 <div class="modal fade" id="modalAddProduct" tabindex="-1">
@@ -102,7 +95,11 @@
                         </select>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label">Nom *</label>
+                        <label class="form-label">Code</label>
+                        <input type="text" name="code" class="form-control" placeholder="Généré automatiquement si vide">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Désignation *</label>
                         <input type="text" name="name" class="form-control" required>
                     </div>
                     <div class="mb-2">

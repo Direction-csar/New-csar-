@@ -24,13 +24,17 @@ class SimMobileCollection extends Model
         'photos',
         'metadata',
         'sync_status',
-        'synced_at'
+        'synced_at',
+        'fiche_id',
+        'survey_type',
+        'semi_wholesale_price',
     ];
 
     protected $casts = [
         'price' => 'decimal:2',
         'retail_price' => 'decimal:2',
         'wholesale_price' => 'decimal:2',
+        'semi_wholesale_price' => 'decimal:2',
         'collection_date' => 'date',
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',
@@ -47,6 +51,11 @@ class SimMobileCollection extends Model
     public function market(): BelongsTo
     {
         return $this->belongsTo(SimMarket::class);
+    }
+
+    public function fiche(): BelongsTo
+    {
+        return $this->belongsTo(SimFiche::class, 'fiche_id');
     }
 
     public function product(): BelongsTo

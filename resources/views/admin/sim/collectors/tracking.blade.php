@@ -1,4 +1,4 @@
-@extends('layouts.admin')
+@extends('layouts.sim')
 
 @section('title', 'SIM — Suivi GPS Collecteurs')
 

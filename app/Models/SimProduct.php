@@ -15,6 +15,7 @@ class SimProduct extends Model
 
     protected $fillable = [
         'sim_product_category_id',
+        'code',
         'name',
         'slug',
         'unit',

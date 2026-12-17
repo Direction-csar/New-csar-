@@ -866,7 +866,35 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Gestion opérationnelle du SIM
         Route::prefix('sim')->name('sim.')->group(function () {
-            Route::get('/', [\App\Http\Controllers\Admin\SimManagementController::class, 'dashboard'])->name('dashboard');
+            Route::get('/', [\App\Http\Controllers\Admin\SimPortalController::class, 'dashboard'])->name('dashboard');
+            Route::get('/carte', [\App\Http\Controllers\Admin\SimPortalController::class, 'map'])->name('map');
+            Route::get('/api-rest', [\App\Http\Controllers\Admin\SimPortalController::class, 'apiDocs'])->name('api');
+            Route::get('/parametrage', [\App\Http\Controllers\Admin\SimPortalController::class, 'settings'])->name('settings');
+
+            Route::get('/affectations', [\App\Http\Controllers\Admin\SimPortalController::class, 'affectations'])->name('affectations');
+            Route::post('/affectations/{collector}', [\App\Http\Controllers\Admin\SimPortalController::class, 'saveAffectations'])->name('affectations.save');
+            Route::post('/collectors/{collector}/toggle', [\App\Http\Controllers\Admin\SimPortalController::class, 'toggleCollector'])->name('collectors.toggle');
+            Route::post('/collectors/{collector}/reset-password', [\App\Http\Controllers\Admin\SimPortalController::class, 'resetCollectorPassword'])->name('collectors.reset-password');
+
+            Route::get('/comptes', [\App\Http\Controllers\Admin\SimPortalController::class, 'accounts'])->name('accounts');
+            Route::post('/comptes', [\App\Http\Controllers\Admin\SimPortalController::class, 'storeAccount'])->name('accounts.store');
+            Route::put('/comptes/{user}', [\App\Http\Controllers\Admin\SimPortalController::class, 'updateAccount'])->name('accounts.update');
+            Route::post('/comptes/{user}/toggle', [\App\Http\Controllers\Admin\SimPortalController::class, 'toggleAccount'])->name('accounts.toggle');
+            Route::post('/comptes/{user}/reset-password', [\App\Http\Controllers\Admin\SimPortalController::class, 'resetAccountPassword'])->name('accounts.reset-password');
+
+            Route::prefix('fiches')->name('fiches.')->group(function () {
+                Route::get('/', [\App\Http\Controllers\Admin\SimFicheController::class, 'index'])->name('index');
+                Route::get('/releves', [\App\Http\Controllers\Admin\SimFicheController::class, 'releves'])->name('releves');
+                Route::get('/nouvelle', [\App\Http\Controllers\Admin\SimFicheController::class, 'create'])->name('create');
+                Route::post('/', [\App\Http\Controllers\Admin\SimFicheController::class, 'store'])->name('store');
+                Route::get('/exports', [\App\Http\Controllers\Admin\SimFicheController::class, 'exports'])->name('exports');
+                Route::get('/export/{format}', [\App\Http\Controllers\Admin\SimFicheController::class, 'export'])->name('export');
+                Route::get('/{fiche}', [\App\Http\Controllers\Admin\SimFicheController::class, 'show'])->whereNumber('fiche')->name('show');
+                Route::get('/{fiche}/modifier', [\App\Http\Controllers\Admin\SimFicheController::class, 'edit'])->whereNumber('fiche')->name('edit');
+                Route::put('/{fiche}', [\App\Http\Controllers\Admin\SimFicheController::class, 'update'])->whereNumber('fiche')->name('update');
+                Route::delete('/{fiche}', [\App\Http\Controllers\Admin\SimFicheController::class, 'destroy'])->whereNumber('fiche')->name('destroy');
+                Route::post('/{fiche}/statut', [\App\Http\Controllers\Admin\SimFicheController::class, 'status'])->whereNumber('fiche')->name('status');
+            });
 
             // Gestion des collecteurs (création identifiants APK)
             Route::get('/collectors', [\App\Http\Controllers\Admin\SimCollectorsController::class, 'index'])->name('collectors');
