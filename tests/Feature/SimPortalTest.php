@@ -74,12 +74,29 @@ class SimPortalTest extends TestCase
     {
         $this->asSimAdmin();
 
-        foreach (['admin.sim.dashboard', 'admin.sim.map', 'admin.sim.api', 'admin.sim.settings', 'admin.sim.affectations', 'admin.sim.accounts',
+        foreach (['admin.sim.dashboard', 'admin.sim.map', 'admin.sim.settings', 'admin.sim.affectations', 'admin.sim.accounts',
             'admin.sim.fiches.index', 'admin.sim.fiches.create', 'admin.sim.fiches.exports', 'admin.sim.collectors', 'admin.sim.markets', 'admin.sim.regions'] as $name) {
             $this->get(route($name))->assertOk();
         }
         $this->get(route('admin.sim.fiches.releves', ['type' => 'collecte']))->assertOk();
         $this->get(route('admin.sim.fiches.releves', ['type' => 'consommation']))->assertOk();
+    }
+
+    public function test_api_rest_is_reserved_to_general_admin(): void
+    {
+        $this->asSimAdmin();
+        $this->get(route('admin.sim.api'))->assertForbidden();
+
+        $this->actingAs($this->user('admin'), 'admin');
+        $this->get(route('admin.sim.api'))->assertOk();
+    }
+
+    public function test_sim_login_page_uses_cellule_sim_wording(): void
+    {
+        $response = $this->get(route('sim.login'));
+        $response->assertOk();
+        $response->assertSee('chef cellule SIM', false);
+        $response->assertDontSee("espace d'administration");
     }
 
     public function test_sim_admin_is_confined_to_the_sim_module(): void

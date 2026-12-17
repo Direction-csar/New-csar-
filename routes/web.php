@@ -629,6 +629,14 @@ Route::redirect('/demande-static', '/demande', 301);
 //     Route::get('/sim/{simReport}', [\App\Http\Controllers\Public\SimController::class, 'show'])->name('sim.show');
 // });
 
+// Connexion dédiée chef cellule SIM (même traitement que la connexion admin)
+Route::get('sim/login', function () {
+    if (Illuminate\Support\Facades\Auth::guard('admin')->check()) {
+        return redirect()->route('admin.sim.dashboard');
+    }
+    return view('auth.sim-login');
+})->name('sim.login');
+
 // Routes Admin
 Route::prefix('admin')->name('admin.')->group(function () {
     // Authentification Admin

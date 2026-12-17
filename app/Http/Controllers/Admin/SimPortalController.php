@@ -135,6 +135,10 @@ class SimPortalController extends Controller
 
     public function apiDocs(Request $request)
     {
+        if (!in_array($request->user()?->role, ['admin', 'super_admin'], true)) {
+            abort(403, "L'API REST est réservée à l'administrateur général.");
+        }
+
         $labels = [
             'login' => ['Authentification', 'Connexion enquêteur : jeton Bearer pour les routes protégées.'],
             'logout' => ['Authentification', ''],

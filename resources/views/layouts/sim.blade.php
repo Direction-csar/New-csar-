@@ -179,7 +179,9 @@
             <a class="sim-link {{ $isActive('admin.sim-reports.*') ? 'active' : '' }}" href="{{ route('admin.sim-reports.index') }}"><i class="fas fa-newspaper ico"></i>Publications SIM</a>
 
             <div class="sim-nav-title">Développement</div>
+            @if(in_array(auth()->user()?->role, ['admin', 'super_admin'], true))
             <a class="sim-link {{ $isActive('admin.sim.api') ? 'active' : '' }}" href="{{ route('admin.sim.api') }}"><i class="fas fa-plug ico"></i>API REST</a>
+            @endif
 
             <div class="sim-nav-title">Affectations</div>
             <a class="sim-link {{ $isActive('admin.sim.affectations*', 'admin.sim.assignments*') ? 'active' : '' }}" href="{{ route('admin.sim.affectations') }}"><i class="fas fa-diagram-project ico"></i>Affectation marchés<span class="sim-pill gold">SIM</span></a>
