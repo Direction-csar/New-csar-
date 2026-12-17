@@ -50,10 +50,16 @@ class SimCatalogSeeder extends Seeder
     {
         $order = 0;
         foreach (self::CATALOG as $categoryName => $products) {
-            $category = SimProductCategory::firstOrCreate(
-                ['name' => $categoryName],
-                ['slug' => Str::slug($categoryName), 'is_active' => true, 'display_order' => $order]
-            );
+            $category = SimProductCategory::where('slug', Str::slug($categoryName))
+                ->orWhere('name', $categoryName)
+                ->first();
+            if (!$category) {
+                $category = new SimProductCategory(['slug' => Str::slug($categoryName)]);
+            }
+            $category->name = $categoryName;
+            $category->is_active = true;
+            $category->display_order = $order;
+            $category->save();
 
             foreach ($products as $i => [$code, $name, $unit]) {
                 $product = SimProduct::where('code', $code)->first()
