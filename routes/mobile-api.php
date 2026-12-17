@@ -34,6 +34,16 @@ Route::prefix('v1')->name('mobile.api.v1.')->group(function () {
         // Localisation en temps réel
         Route::post('/location', [App\Http\Controllers\Api\Mobile\CollectorLocationController::class, 'updateLocation'])->name('location.update');
 
+        // Application mobile SIM v2 (fiches complètes, statistiques, notifications)
+        Route::get('/catalog', [App\Http\Controllers\Api\Mobile\SimMobileAppController::class, 'catalog'])->name('catalog');
+        Route::get('/markets/status', [App\Http\Controllers\Api\Mobile\SimMobileAppController::class, 'marketsStatus'])->name('markets.status');
+        Route::post('/fiches', [App\Http\Controllers\Api\Mobile\SimMobileAppController::class, 'submitFiche'])->name('fiches.submit');
+        Route::get('/fiches', [App\Http\Controllers\Api\Mobile\SimMobileAppController::class, 'fiches'])->name('fiches.index');
+        Route::get('/stats/dashboard', [App\Http\Controllers\Api\Mobile\SimMobileAppController::class, 'dashboardStats'])->name('stats.dashboard');
+        Route::get('/notifications', [App\Http\Controllers\Api\Mobile\SimMobileAppController::class, 'notifications'])->name('notifications');
+        Route::post('/notifications/read', [App\Http\Controllers\Api\Mobile\SimMobileAppController::class, 'markNotificationsRead'])->name('notifications.read');
+        Route::put('/profile', [App\Http\Controllers\Api\Mobile\SimMobileAppController::class, 'updateProfile'])->name('profile.update');
+
         // Stats du collecteur
         Route::get('/stats', [App\Http\Controllers\Api\Mobile\SimCollectionController::class, 'getCollectorStats'])->name('stats');
         });

@@ -28,7 +28,7 @@ class SimFiche extends Model
 
     protected $fillable = [
         'collector_id', 'created_by', 'sim_market_id', 'collected_on', 'iso_year', 'iso_week',
-        'survey_type', 'status', 'observations', 'rejection_reason', 'reviewed_by', 'reviewed_at',
+        'survey_type', 'status', 'observations', 'client_uuid', 'rejection_reason', 'reviewed_by', 'reviewed_at',
     ];
 
     protected $casts = [

@@ -22,13 +22,15 @@ class SimCollector extends Model implements AuthenticatableContract
         'assigned_zones',
         'status',
         'last_sync',
-        'total_collections'
+        'total_collections',
+        'read_notifications_at'
     ];
 
     protected $casts = [
         'assigned_zones' => 'array',
         'last_sync' => 'datetime',
-        'total_collections' => 'integer'
+        'total_collections' => 'integer',
+        'read_notifications_at' => 'datetime'
     ];
 
     public function mobileCollections(): HasMany

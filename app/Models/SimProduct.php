@@ -20,6 +20,7 @@ class SimProduct extends Model
         'slug',
         'unit',
         'origin_type',
+        'survey_type',
         'display_order',
         'is_active',
     ];

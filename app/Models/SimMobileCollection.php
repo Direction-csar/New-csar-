@@ -28,6 +28,9 @@ class SimMobileCollection extends Model
         'fiche_id',
         'survey_type',
         'semi_wholesale_price',
+        'producer_price',
+        'high_price',
+        'low_price',
     ];
 
     protected $casts = [
@@ -35,6 +38,9 @@ class SimMobileCollection extends Model
         'retail_price' => 'decimal:2',
         'wholesale_price' => 'decimal:2',
         'semi_wholesale_price' => 'decimal:2',
+        'producer_price' => 'decimal:2',
+        'high_price' => 'decimal:2',
+        'low_price' => 'decimal:2',
         'collection_date' => 'date',
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',

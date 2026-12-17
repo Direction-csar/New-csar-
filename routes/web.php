@@ -108,9 +108,9 @@ Route::get('/set-locale/{locale}', [LanguageController::class, 'setLocale'])->na
 Route::get('/telecharger-app', function () {
     $applications = [
         [
-            'name' => 'SIM Collecte',
-            'role' => 'Collecte hebdomadaire des prix sur les marchés',
-            'version' => '1.0.0',
+            'name' => 'SIM Agricole',
+            'role' => 'Collecte hebdomadaire des prix sur les marchés : céréales, bétail, statistiques, notifications',
+            'version' => '2.0.0',
             'files' => ['sim-collecte.apk', 'sim-csar.apk'],
             'route' => 'app.download.apk',
             'size' => '≈ 49 Mo',
