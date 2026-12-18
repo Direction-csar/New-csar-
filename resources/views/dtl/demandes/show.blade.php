@@ -50,10 +50,12 @@
     </div>
 
     <div class="col-lg-6">
-        <div class="card border-0 shadow-sm mb-3">
+                @include('dtl.demandes._ticket_card')
+
+<div class="card border-0 shadow-sm mb-3">
             <div class="card-header bg-white fw-bold"><i class="fas fa-tasks me-2 text-warning"></i>Affecter une mission</div>
             <div class="card-body">
-                @if($demande->workflow_status === 'approuvee')
+                @if(in_array($demande->workflow_status, ['approuvee', 'en_cours_traitement'], true))
                 <form method="POST" action="{{ route('dtl.demandes.missions.store', $demande->id) }}">
                     @csrf
                     <div class="mb-2">
@@ -83,13 +85,13 @@
                 </form>
                 @else
                     <div class="alert alert-warning mb-0 small">
-                        Le dossier doit être au statut « Approuvée » pour recevoir des missions (statut actuel : {{ $demande->workflow_status_label }}).
+                        Le dossier doit être au statut « Approuvée » ou « En cours de traitement » pour recevoir des missions (statut actuel : {{ $demande->workflow_status_label }}).
                     </div>
                 @endif
             </div>
         </div>
 
-        @if($demande->workflow_status === 'approuvee')
+        @if(in_array($demande->workflow_status, ['approuvee', 'en_cours_traitement'], true))
         @php
             $activeMissions = $demande->missions->whereNotIn('status', ['terminee', 'annulee']);
         @endphp

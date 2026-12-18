@@ -189,6 +189,33 @@ class DistributionApiDiagnosticTest extends TestCase
             $t->string('ip', 45)->nullable();
             $t->timestamps();
         });
+
+        Schema::create('aid_tickets', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('public_request_id');
+            $t->string('ticket_code')->unique();
+            $t->string('qr_token')->unique();
+            $t->string('status')->default('issued');
+            $t->unsignedBigInteger('warehouse_id')->nullable();
+            $t->string('pickup_location')->nullable();
+            $t->text('pickup_instructions')->nullable();
+            $t->unsignedBigInteger('issued_by')->nullable();
+            $t->datetime('issued_at')->nullable();
+            $t->datetime('collected_at')->nullable();
+            $t->unsignedBigInteger('collected_by')->nullable();
+            $t->string('scan_location')->nullable();
+            $t->timestamps();
+        });
+
+        Schema::create('aid_ticket_items', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('aid_ticket_id');
+            $t->unsignedBigInteger('product_id')->nullable();
+            $t->string('label');
+            $t->decimal('quantity', 12, 2)->default(0);
+            $t->string('unit', 30)->default('kg');
+            $t->timestamps();
+        });
     }
 
     private function makeEvent(array $attrs = []): DistributionEvent

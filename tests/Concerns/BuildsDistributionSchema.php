@@ -24,7 +24,7 @@ trait BuildsDistributionSchema
         $this->sharedEvent = null;
 
         foreach ([
-            'distribution_scan_attempts', 'distribution_scan_logs', 'public_requests', 'distribution_tickets',
+            'distribution_scan_attempts', 'distribution_scan_logs', 'aid_ticket_items', 'aid_tickets', 'public_requests', 'distribution_tickets',
             'distribution_beneficiaries', 'distribution_planning_agents', 'distribution_plannings',
             'distribution_events', 'personal_access_tokens', 'sim_collectors', 'users',
         ] as $table) {
@@ -177,6 +177,33 @@ trait BuildsDistributionSchema
             $t->string('workflow_status')->default('soumise');
             $t->timestamps();
             $t->softDeletes();
+        });
+
+        Schema::create('aid_tickets', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('public_request_id');
+            $t->string('ticket_code')->unique();
+            $t->string('qr_token')->unique();
+            $t->string('status')->default('issued');
+            $t->unsignedBigInteger('warehouse_id')->nullable();
+            $t->string('pickup_location')->nullable();
+            $t->text('pickup_instructions')->nullable();
+            $t->unsignedBigInteger('issued_by')->nullable();
+            $t->datetime('issued_at')->nullable();
+            $t->datetime('collected_at')->nullable();
+            $t->unsignedBigInteger('collected_by')->nullable();
+            $t->string('scan_location')->nullable();
+            $t->timestamps();
+        });
+
+        Schema::create('aid_ticket_items', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('aid_ticket_id');
+            $t->unsignedBigInteger('product_id')->nullable();
+            $t->string('label');
+            $t->decimal('quantity', 12, 2)->default(0);
+            $t->string('unit', 30)->default('kg');
+            $t->timestamps();
         });
     }
 

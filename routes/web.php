@@ -21,6 +21,7 @@ Route::middleware([\App\Http\Middleware\PrivateRequestTracking::class, 'throttle
     Route::get('/suivi', [\App\Http\Controllers\Public\TrackController::class, 'index'])->name('suivi.direct');
     Route::post('/suivi', [\App\Http\Controllers\Public\TrackController::class, 'track'])->name('suivi.track.direct');
     Route::get('/telecharger-pdf/{code}', [\App\Http\Controllers\Public\TrackController::class, 'download'])->where('code', '[A-Za-z0-9\-]+')->name('track.download.direct');
+    Route::get('/suivi/ticket/{token}', [\App\Http\Controllers\Public\TrackController::class, 'ticketPdf'])->where('token', '[A-Za-z0-9_\-]+')->name('suivi.ticket.pdf');
 });
 Route::get('/missions', [\App\Http\Controllers\Public\GalleryController::class, 'missions'])->name('missions_static');
 use App\Http\Controllers\Public\HomeController;
@@ -1551,6 +1552,8 @@ Route::middleware(['direction:dtl'])->prefix('dtl')->name('dtl.')->group(functio
     Route::get('/demandes/{id}', [\App\Http\Controllers\Dtl\DemandeController::class, 'show'])->name('demandes.show');
     Route::get('/demandes/{id}/document/{type}', [\App\Http\Controllers\Admin\DemandesController::class, 'document'])->name('demandes.document');
     Route::post('/demandes/{id}/instruct', [\App\Http\Controllers\Dtl\DemandeController::class, 'instruct'])->name('demandes.instruct');
+    Route::post('/demandes/{id}/ticket', [\App\Http\Controllers\Dtl\DemandeController::class, 'storeTicket'])->name('demandes.ticket.store');
+    Route::post('/demandes/{id}/ticket/cancel', [\App\Http\Controllers\Dtl\DemandeController::class, 'cancelTicket'])->name('demandes.ticket.cancel');
     Route::post('/demandes/{id}/missions', [\App\Http\Controllers\Dtl\DemandeController::class, 'storeMission'])->name('demandes.missions.store');
     Route::post('/demandes/{id}/cloture', [\App\Http\Controllers\Dtl\DemandeController::class, 'cloture'])->name('demandes.cloture');
     Route::post('/missions/{missionId}/cancel', [\App\Http\Controllers\Dtl\DemandeController::class, 'cancelMission'])->name('missions.cancel');

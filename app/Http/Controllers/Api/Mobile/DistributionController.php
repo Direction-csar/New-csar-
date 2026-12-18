@@ -696,6 +696,10 @@ class DistributionController extends Controller
      */
     public function verifyTicket(string $code, Request $request): JsonResponse
     {
+        if ($aidTicket = $this->findAidTicket($code)) {
+            return $this->verifyAidTicketResponse($aidTicket);
+        }
+
         [$ticket, $error] = $this->inspectTicket($code);
 
         if ($error) {
@@ -733,6 +737,10 @@ class DistributionController extends Controller
      */
     public function collectKit(string $qrToken, Request $request): JsonResponse
     {
+        if ($aidTicket = $this->findAidTicket($qrToken)) {
+            return $this->collectAidKit($aidTicket, $request);
+        }
+
         [$ticket, $error] = $this->inspectTicket($qrToken);
 
         if ($error) {
@@ -822,6 +830,126 @@ class DistributionController extends Controller
                 ],
                 'planning' => ['id' => $ticket->planning->id, 'name' => $ticket->planning->name],
                 'collected_at' => $collectedAt?->toIso8601String(),
+            ],
+        ]);
+    }
+
+    // =====================
+    // Tickets de retrait des demandes d'aide (AidTicket)
+    // =====================
+
+    /** Recherche un ticket d'aide par jeton QR ou code lisible. */
+    private function findAidTicket(string $code): ?\App\Models\AidTicket
+    {
+        $code = trim($code);
+        if ($code === '') {
+            return null;
+        }
+        return \App\Models\AidTicket::where('qr_token', $code)
+            ->orWhere('ticket_code', $code)
+            ->with('items', 'warehouse', 'publicRequest')
+            ->first();
+    }
+
+    /** Format compatible avec l'ecran de scan existant (beneficiary/planning). */
+    private function aidTicketPayload(\App\Models\AidTicket $ticket): array
+    {
+        return [
+            'ticket_code' => $ticket->ticket_code,
+            'status' => $ticket->status,
+            'type' => 'aid_ticket',
+            'beneficiary' => [
+                'full_name' => $ticket->publicRequest?->full_name ?? 'Bénéficiaire',
+                'quantity_kg' => $ticket->totalQuantity(),
+                'category' => 'Demande ' . ($ticket->publicRequest?->tracking_code ?? ''),
+                'phone_masked' => null,
+            ],
+            'planning' => [
+                'id' => $ticket->warehouse_id ?? 0,
+                'name' => $ticket->pickupLabel(),
+                'location' => $ticket->pickupLabel(),
+            ],
+            'items' => $ticket->items->map(fn ($i) => [
+                'label' => $i->label, 'quantity' => $i->quantity, 'unit' => $i->unit,
+            ])->values()->all(),
+        ];
+    }
+
+    private function verifyAidTicketResponse(\App\Models\AidTicket $ticket): JsonResponse
+    {
+        if ($ticket->status === \App\Models\AidTicket::STATUS_CANCELLED) {
+            return response()->json(['success' => false, 'message' => 'Ticket annulé.'], 422);
+        }
+        if ($ticket->status === \App\Models\AidTicket::STATUS_COLLECTED) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kit déjà récupéré.',
+                'data' => ['collected_at' => $ticket->collected_at?->toIso8601String()],
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Ticket valide : confirmez la remise du kit.',
+            'data' => $this->aidTicketPayload($ticket),
+        ]);
+    }
+
+    /**
+     * Remise du kit d'aide : reclamation atomique (un seul scan gagnant),
+     * tracabilite dans l'historique du dossier du demandeur.
+     */
+    private function collectAidKit(\App\Models\AidTicket $ticket, Request $request): JsonResponse
+    {
+        if ($ticket->status === \App\Models\AidTicket::STATUS_CANCELLED) {
+            return response()->json(['success' => false, 'message' => 'Ticket annulé.'], 422);
+        }
+
+        $userId = (int) Auth::id();
+        $location = $request->input('location') ?: $request->input('scan_location');
+        $now = now();
+
+        $won = \App\Models\AidTicket::where('id', $ticket->id)
+            ->where('status', \App\Models\AidTicket::STATUS_ISSUED)
+            ->update([
+                'status' => \App\Models\AidTicket::STATUS_COLLECTED,
+                'collected_at' => $now,
+                'collected_by' => $userId,
+                'scan_location' => $location,
+                'updated_at' => $now,
+            ]);
+
+        if ($won !== 1) {
+            $current = $ticket->fresh();
+            return response()->json([
+                'success' => false,
+                'message' => 'Kit déjà récupéré.',
+                'data' => ['collected_at' => $current?->collected_at?->toIso8601String()],
+            ], 422);
+        }
+
+        try {
+            $scanner = Auth::user();
+            $ticket->publicRequest?->logWorkflowAction(
+                'Kit remis au bénéficiaire',
+                'Ticket ' . $ticket->ticket_code . ' scanné au point de retrait'
+                    . ($scanner ? ' par ' . $scanner->name : '')
+                    . ($location ? ' (' . $location . ')' : ''),
+                $userId
+            );
+        } catch (\Throwable $e) {
+            // non bloquant : la remise est déjà enregistrée
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Récupération du kit enregistrée avec succès.',
+            'data' => $this->aidTicketPayload($ticket->fresh()) + [
+                'beneficiaire' => [
+                    'full_name' => $ticket->publicRequest?->full_name ?? 'Bénéficiaire',
+                    'quantity_kg' => $ticket->totalQuantity(),
+                ],
+                'collected_at' => $now->toIso8601String(),
             ],
         ]);
     }

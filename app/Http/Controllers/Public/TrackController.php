@@ -57,4 +57,38 @@ class TrackController extends Controller
         return Pdf::loadView('public.pdf.request', ['request' => $dossier->publicSummary()])
             ->download("demande-{$dossier->tracking_code}.pdf");
     }
+
+    /**
+     * Téléchargement du ticket de retrait (PDF avec QR code).
+     * L'URL contient le jeton QR aléatoire (40 caractères) : seul le
+     * demandeur, qui le découvre sur sa page de suivi, peut y accéder.
+     */
+    public function ticketPdf(string $token)
+    {
+        $ticket = \App\Models\AidTicket::where('qr_token', $token)
+            ->with('items', 'warehouse', 'publicRequest')
+            ->first();
+
+        if (!$ticket || $ticket->status === \App\Models\AidTicket::STATUS_CANCELLED) {
+            return redirect()->route('suivi.direct')
+                ->with('tracking_error', 'Ticket introuvable ou annulé.');
+        }
+
+        $qr = $this->qrSvg($ticket->qr_token);
+
+        return Pdf::loadView('public.pdf.aid-ticket', [
+            'ticket' => $ticket,
+            'demande' => $ticket->publicRequest,
+            'qrSvg' => $qr,
+        ])->download('ticket-retrait-' . $ticket->ticket_code . '.pdf');
+    }
+
+    private function qrSvg(string $content, int $size = 220): string
+    {
+        $renderer = new \BaconQrCode\Renderer\ImageRenderer(
+            new \BaconQrCode\Renderer\RendererStyle\RendererStyle($size, 1),
+            new \BaconQrCode\Renderer\Image\SvgImageBackEnd()
+        );
+        return (new \BaconQrCode\Writer($renderer))->writeString($content);
+    }
 }

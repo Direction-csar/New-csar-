@@ -131,6 +131,11 @@ class PublicRequest extends Model
         return $this->hasMany(RequestMission::class, 'public_request_id');
     }
 
+    public function aidTicket()
+    {
+        return $this->hasOne(AidTicket::class)->latestOfMany();
+    }
+
     public static function generateTrackingCode()
     {
         do {
@@ -260,6 +265,7 @@ class PublicRequest extends Model
                     'Rapport validé par le DTL' => 'Rapport de mission validé',
                     'Correction demandée par le DTL' => 'Rapport de mission à compléter',
                     'Mission annulée' => 'Mission annulée',
+                    'Ticket de retrait émis' => 'Ticket de retrait disponible',
                 ][$entry['action'] ?? ''] ?? null;
             }
             if (!$label || empty($entry['timestamp'])) {
@@ -271,8 +277,19 @@ class PublicRequest extends Model
                 $reason = $publicReason;
             }
         }
+        $ticket = $this->aidTicket?->loadMissing('items', 'warehouse');
+        $aidTicket = $ticket && $ticket->status !== \App\Models\AidTicket::STATUS_CANCELLED ? (object) [
+            'ticket_code' => $ticket->ticket_code,
+            'status' => $ticket->status,
+            'pickup_label' => $ticket->pickupLabel(),
+            'pickup_instructions' => $ticket->pickup_instructions,
+            'items' => $ticket->items->map(fn ($i) => ['label' => $i->label, 'quantity' => $i->quantity, 'unit' => $i->unit])->values()->all(),
+            'collected_at' => $ticket->collected_at?->toIso8601String(),
+            'download_url' => route('suivi.ticket.pdf', ['token' => $ticket->qr_token]),
+        ] : null;
         return (object) [
             'tracking_code' => $this->tracking_code, 'full_name' => $this->full_name,
+            'aid_ticket' => $aidTicket,
             'email' => $this->email, 'phone' => self::normalizePhone((string) $this->phone),
             'subject' => $this->subject, 'type' => $this->type,
             'address' => $this->address, 'region' => $this->region,

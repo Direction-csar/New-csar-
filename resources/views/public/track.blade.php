@@ -31,6 +31,32 @@
                 </li>
             @endforeach
         </ol>
+        @if($dossier->aid_ticket ?? null)
+            <div class="card p-4 my-4" style="border:2px solid #166534; background:#f0fdf4">
+                <h3 style="color:#166534">🎫 Votre ticket de retrait</h3>
+                @if($dossier->aid_ticket->status === 'collected')
+                    <p><strong>Kit remis</strong> le {{ \Carbon\Carbon::parse($dossier->aid_ticket->collected_at)->format('d/m/Y à H:i') }}.</p>
+                @else
+                    <p>Votre aide est prête. Présentez ce ticket au point de retrait : le QR code sera scanné lors de la remise de votre kit.</p>
+                @endif
+                <dl>
+                    <dt>Numéro du ticket</dt><dd><strong>{{ $dossier->aid_ticket->ticket_code }}</strong></dd>
+                    <dt>Lieu de retrait</dt><dd><strong>{{ $dossier->aid_ticket->pickup_label }}</strong></dd>
+                    @if($dossier->aid_ticket->pickup_instructions)
+                        <dt>Instructions</dt><dd>{{ $dossier->aid_ticket->pickup_instructions }}</dd>
+                    @endif
+                    <dt>Contenu du kit</dt>
+                    <dd>
+                        <ul class="mb-0">
+                            @foreach($dossier->aid_ticket->items as $item)
+                                <li>{{ $item['label'] }} : <strong>{{ rtrim(rtrim(number_format($item['quantity'], 2), '0'), '.') }} {{ $item['unit'] }}</strong></li>
+                            @endforeach
+                        </ul>
+                    </dd>
+                </dl>
+                <a class="btn btn-success" href="{{ $dossier->aid_ticket->download_url }}">Télécharger mon ticket (PDF avec QR code)</a>
+            </div>
+        @endif
         <a class="btn btn-primary" href="{{ route('track.download.direct', ['code' => $dossier->tracking_code]) }}">Télécharger le récépissé PDF</a>
         <p class="mt-3"><a href="{{ route('suivi.direct') }}">Consulter une autre demande</a></p>
     @else

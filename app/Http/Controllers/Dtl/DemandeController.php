@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Dtl;
 
 use App\Http\Controllers\Controller;
+use App\Models\AidTicket;
+use App\Models\Product;
 use App\Models\PublicRequest;
 use App\Models\RequestMission;
 use App\Models\User;
+use App\Models\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +48,7 @@ class DemandeController extends Controller
     public function show($id)
     {
         $demande = PublicRequest::whereNotNull('dtl_transmitted_at')
-            ->with(['missions.assignee', 'missions.assignedBy', 'dgApprover'])
+            ->with(['missions.assignee', 'missions.assignedBy', 'dgApprover', 'aidTicket.items', 'aidTicket.warehouse'])
             ->findOrFail($id);
 
         $inspecteurs = User::where('role', 'inspecteur')->where('is_active', true)->get();
@@ -55,6 +58,8 @@ class DemandeController extends Controller
             'demande' => $demande,
             'inspecteurs' => $inspecteurs,
             'magasiniers' => $magasiniers,
+            'warehouses' => Warehouse::orderBy('name')->get(['id', 'name']),
+            'products' => Product::orderBy('name')->get(['id', 'name']),
             'direction' => 'dtl',
         ]);
     }
@@ -93,7 +98,7 @@ class DemandeController extends Controller
         ]);
 
         $demande = PublicRequest::whereNotNull('dtl_transmitted_at')
-            ->whereIn('workflow_status', ['approuvee'])
+            ->whereIn('workflow_status', ['approuvee', 'en_cours_traitement'])
             ->findOrFail($id);
 
         $assignee = User::findOrFail($request->assigned_to);
@@ -106,7 +111,7 @@ class DemandeController extends Controller
         try {
             DB::transaction(function () use ($demande, $request, $assignee) {
                 $demande = PublicRequest::whereKey($demande->id)->lockForUpdate()->firstOrFail();
-                abort_unless($demande->workflow_status === 'approuvee', 409, 'Le dossier ne permet plus de nouvelle mission.');
+                abort_unless(in_array($demande->workflow_status, ['approuvee', 'en_cours_traitement'], true), 409, 'Le dossier ne permet plus de nouvelle mission.');
                 $mission = RequestMission::create([
                     'public_request_id' => $demande->id,
                     'type' => $request->type,
@@ -196,6 +201,98 @@ class DemandeController extends Controller
         });
 
         return redirect()->back()->with('success', 'Correction demandée à l\'agent.');
+    }
+
+    /**
+     * Émettre le ticket de retrait du kit pour le demandeur.
+     * Le DTL connaît le lieu de retrait : il choisit l'entrepôt ou saisit
+     * un lieu libre, compose le kit (produits/quantités) et les instructions.
+     * Le ticket devient immédiatement visible sur la page de suivi public.
+     */
+    public function storeTicket(Request $request, $id)
+    {
+        $request->validate([
+            'warehouse_id' => 'nullable|exists:warehouses,id',
+            'pickup_location' => 'nullable|string|max:255',
+            'pickup_instructions' => 'nullable|string|max:2000',
+            'items' => 'required|array|min:1',
+            'items.*.product_id' => 'nullable|exists:products,id',
+            'items.*.label' => 'required|string|max:150',
+            'items.*.quantity' => 'required|numeric|min:0.01',
+            'items.*.unit' => 'required|string|max:30',
+        ]);
+
+        $demande = PublicRequest::whereNotNull('dtl_transmitted_at')
+            ->whereIn('workflow_status', ['approuvee', 'en_cours_traitement'])
+            ->findOrFail($id);
+
+        if (empty($request->warehouse_id) && empty(trim((string) $request->pickup_location))) {
+            return redirect()->back()->withInput()
+                ->with('error', 'Indiquez un entrepôt ou un lieu de retrait libre.');
+        }
+
+        if ($demande->aidTicket && $demande->aidTicket->status !== AidTicket::STATUS_CANCELLED) {
+            return redirect()->back()->with('error', 'Un ticket actif existe déjà pour ce dossier.');
+        }
+
+        $ticket = DB::transaction(function () use ($demande, $request) {
+            $ticket = AidTicket::create([
+                'public_request_id' => $demande->id,
+                'warehouse_id' => $request->warehouse_id,
+                'pickup_location' => $request->pickup_location,
+                'pickup_instructions' => $request->pickup_instructions,
+                'issued_by' => Auth::id(),
+                'issued_at' => now(),
+            ]);
+
+            foreach ($request->items as $item) {
+                $ticket->items()->create([
+                    'product_id' => $item['product_id'] ?? null,
+                    'label' => $item['label'],
+                    'quantity' => $item['quantity'],
+                    'unit' => $item['unit'],
+                ]);
+            }
+
+            return $ticket;
+        });
+
+        $demande->logWorkflowAction(
+            'Ticket de retrait émis',
+            "Ticket {$ticket->ticket_code} — retrait à " . $ticket->pickupLabel(),
+            Auth::id()
+        );
+
+        // Le dossier passe en cours de traitement si ce n'est pas déjà fait
+        if ($demande->workflow_status === 'approuvee') {
+            try {
+                app(\App\Services\RequestWorkflowService::class)
+                    ->advance($demande, 'en_cours_traitement', 'Émission du ticket de retrait', Auth::user());
+            } catch (\Throwable $e) {
+                // non bloquant : le ticket est déjà émis
+            }
+        }
+
+        return redirect()->back()->with('success', "Ticket {$ticket->ticket_code} émis : visible sur le suivi du demandeur.");
+    }
+
+    /** Annuler un ticket émis par erreur (jamais scanné) */
+    public function cancelTicket(Request $request, $id)
+    {
+        $demande = PublicRequest::whereNotNull('dtl_transmitted_at')->findOrFail($id);
+        $ticket = $demande->aidTicket;
+
+        if (!$ticket || $ticket->status === AidTicket::STATUS_CANCELLED) {
+            return redirect()->back()->with('error', 'Aucun ticket actif à annuler.');
+        }
+        if ($ticket->status === AidTicket::STATUS_COLLECTED) {
+            return redirect()->back()->with('error', 'Impossible : le kit a déjà été remis (ticket scanné).');
+        }
+
+        $ticket->update(['status' => AidTicket::STATUS_CANCELLED]);
+        $demande->logWorkflowAction('Ticket de retrait annulé', "Ticket {$ticket->ticket_code} annulé par le DTL", Auth::id());
+
+        return redirect()->back()->with('success', "Ticket {$ticket->ticket_code} annulé. Vous pouvez en émettre un nouveau.");
     }
 
     /**
