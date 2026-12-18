@@ -57,14 +57,14 @@ class RequestWorkflowService
      * et le rejet en triage — voir la règle additionnelle dans advance().
      */
     public const ROLE_MAP = [
-        'en_revue'         => ['admin', 'super_admin', 'dg', 'directeur_general'],
-        'document_attente' => ['admin', 'super_admin'],
+        'en_revue'         => ['admin', 'super_admin', 'assistant_dg', 'dg', 'directeur_general'],
+        'document_attente' => ['admin', 'super_admin', 'assistant_dg', 'dg', 'directeur_general'],
         'signee'           => ['signataire', 'dg', 'directeur_general'],
-        'scannee'          => ['scanneur', 'dg', 'directeur_general', 'admin', 'super_admin'],
+        'scannee'          => ['scanneur', 'dg', 'directeur_general', 'admin', 'super_admin', 'assistant_dg'],
         'validee_dg'       => ['dg', 'directeur_general'],
         'approuvee'        => ['dg', 'directeur_general'],
-        'rejetee'          => ['dg', 'directeur_general', 'admin', 'super_admin'],
-        'cloturee'         => ['admin', 'super_admin', 'dg', 'directeur_general', 'dtl'],
+        'rejetee'          => ['dg', 'directeur_general', 'admin', 'super_admin', 'assistant_dg'],
+        'cloturee'         => ['admin', 'super_admin', 'assistant_dg', 'dg', 'directeur_general', 'dtl'],
     ];
 
     /**
@@ -156,7 +156,7 @@ class RequestWorkflowService
         // Un admin peut rejeter en triage (avant signature) mais ne peut pas
         // annuler la décision ou la signature de la Direction.
         if ($to === 'rejetee'
-            && in_array($actor?->role, ['admin', 'super_admin'], true)
+            && in_array($actor?->role, ['admin', 'super_admin', 'assistant_dg'], true)
             && in_array($from, self::DECISION_STAGES, true)) {
             throw ValidationException::withMessages([
                 'workflow_status' => 'Seule la Direction Générale peut rejeter une demande signée ou en cours de décision.',

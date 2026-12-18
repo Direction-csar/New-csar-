@@ -1143,6 +1143,26 @@ Document généré le " . now()->format('d/m/Y à H:i') . "
     /**
      * Avancer le workflow d'une demande à l'étape suivante
      */
+    /**
+     * Signale ou retire le caractere urgent d'une demande (admin / assistant DG).
+     */
+    public function toggleUrgency(Request $request, $id)
+    {
+        $user = auth()->user();
+        if (!in_array($user?->role, ['admin', 'super_admin', 'assistant_dg'], true)) {
+            return back()->with('error', "Votre role ne permet pas de signaler une demande.");
+        }
+        $demande = PublicRequest::findOrFail($id);
+        $urgent = $demande->urgency !== 'high';
+        $demande->update(['urgency' => $urgent ? 'high' : 'medium']);
+        $demande->logWorkflowAction(
+            $urgent ? 'Demande signalee urgente' : 'Signalement urgence retire',
+            null,
+            $user->id
+        );
+        return back()->with('success', $urgent ? 'Demande signalee urgente aupres de la Direction.' : "Signalement d'urgence retire.");
+    }
+
     public function advanceWorkflow(Request $request, $id)
     {
         $request->validate([

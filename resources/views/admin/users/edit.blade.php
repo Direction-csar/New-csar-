@@ -94,6 +94,7 @@
                                     <option value="superviseur" {{ ($user->role ?? '') === 'superviseur' ? 'selected' : '' }}>Superviseur</option>
                                     <option value="ctc" {{ ($user->role ?? '') === 'ctc' ? 'selected' : '' }}>CTC</option>
                                     <option value="sim_admin" {{ ($user->role ?? '') === 'sim_admin' ? 'selected' : '' }}>Administrateur SIM</option>
+                                    <option value="assistant_dg" {{ ($user->role ?? '') === 'assistant_dg' ? 'selected' : '' }}>Assistant du DG</option>
                                 </select>
                             </div>
 

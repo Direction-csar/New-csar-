@@ -17,9 +17,20 @@
                             @if($demande->is_duplicate)
                                 <span class="badge bg-danger ms-2">Doublon</span>
                             @endif
+                            @if(($demande->urgency ?? 'medium') === 'high')
+                                <span class="badge bg-warning text-dark ms-2"><i class="fas fa-exclamation-triangle me-1"></i>Urgente</span>
+                            @endif
                         </p>
                     </div>
                     <div class="d-flex gap-2">
+                        @if(in_array(auth()->user()?->role, ['admin', 'super_admin', 'assistant_dg'], true))
+                        <form method="POST" action="{{ route('admin.demandes.urgence', $demande->id) }}" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-sm {{ ($demande->urgency ?? 'medium') === 'high' ? 'btn-outline-warning' : 'btn-danger' }}">
+                                <i class="fas fa-exclamation-triangle me-1"></i>{{ ($demande->urgency ?? 'medium') === 'high' ? 'Retirer urgence' : 'Signaler urgente' }}
+                            </button>
+                        </form>
+                        @endif
                         <a href="{{ route('admin.demandes.edit', $demande->id) }}" class="btn btn-warning btn-sm">
                             <i class="fas fa-edit me-1"></i>Traiter
                         </a>

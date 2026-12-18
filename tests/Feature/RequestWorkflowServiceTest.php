@@ -255,3 +255,4 @@ class RequestWorkflowServiceTest extends TestCase
         $this->assertSame(['validee_dg', 'rejetee'], $allowed);
     }
 }
+

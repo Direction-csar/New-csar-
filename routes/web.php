@@ -20,7 +20,6 @@ Route::post('/demande/lettre', [\App\Http\Controllers\Public\DemandeController::
 Route::middleware([\App\Http\Middleware\PrivateRequestTracking::class, 'throttle:request-tracking'])->group(function () {
     Route::get('/suivi', [\App\Http\Controllers\Public\TrackController::class, 'index'])->name('suivi.direct');
     Route::post('/suivi', [\App\Http\Controllers\Public\TrackController::class, 'track'])->name('suivi.track.direct');
-    Route::get('/suivi/etat-envoi', [\App\Http\Controllers\Public\TrackController::class, 'deliveryState'])->name('suivi.delivery');
     Route::get('/telecharger-pdf/{code}', [\App\Http\Controllers\Public\TrackController::class, 'download'])->where('code', '[A-Za-z0-9\-]+')->name('track.download.direct');
 });
 Route::get('/missions', [\App\Http\Controllers\Public\GalleryController::class, 'missions'])->name('missions_static');
@@ -681,6 +680,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Workflow avancé des demandes
         Route::post('/demandes/{id}/workflow', [DemandesController::class, 'advanceWorkflow'])->name('demandes.workflow');
+        Route::post('/demandes/{id}/urgence', [DemandesController::class, 'toggleUrgency'])->middleware('workflow.role:admin,super_admin,assistant_dg')->name('demandes.urgence');
         Route::post('/demandes/{id}/signature', [DemandesController::class, 'uploadSignature'])->middleware('workflow.role:admin,super_admin,signataire,dg,directeur_general')->name('demandes.signature');
         Route::post('/demandes/{id}/scan', [DemandesController::class, 'uploadScan'])->middleware('workflow.role:admin,super_admin,scanneur,dg,directeur_general')->name('demandes.scan');
         Route::post('/demandes/{id}/dg-validate', [DemandesController::class, 'validateDg'])->middleware('workflow.role:admin,super_admin,dg')->name('demandes.dg-validate');

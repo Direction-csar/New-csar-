@@ -37,7 +37,7 @@ class AdminMiddleware
         $user = Auth::guard('admin')->user();
 
         // Vérifier si l'utilisateur a un rôle autorisé (admin ou rôle workflow)
-        $allowedRoles = ['admin', 'super_admin', 'signataire', 'scanneur', 'dg', 'directeur_general', 'sim_admin'];
+        $allowedRoles = ['admin', 'super_admin', 'signataire', 'scanneur', 'dg', 'directeur_general', 'sim_admin', 'assistant_dg'];
         if (!in_array($user->role, $allowedRoles)) {
             Log::warning('Tentative d\'accès interface admin/DSAR avec un rôle non autorisé', [
                 'user_id' => $user->id,

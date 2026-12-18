@@ -136,7 +136,7 @@
                 <div class="dm-field">
                     <label for="email">Adresse e-mail *</label>
                     <input type="email" name="email" id="email" required maxlength="255" value="{{ old('email') }}" autocomplete="email" placeholder="exemple@domaine.sn">
-                    <small class="dm-hint">Un code de vérification vous sera envoyé pour consulter votre suivi.</small>
+                    <small class="dm-hint">Conservez précieusement votre référence : elle vous permettra de suivre votre demande en ligne.</small>
                     @error('email')<div class="dm-err">{{ $message }}</div>@enderror
                 </div>
             </div>

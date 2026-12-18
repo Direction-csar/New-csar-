@@ -70,7 +70,7 @@
                             </div>
                             <div>
                                 <strong>Accusé de réception</strong>
-                                <p style="margin: 5px 0 0 0; color: #6b7280; font-size: 14px;">Un e-mail de confirmation vous est envoyé si le service de messagerie est disponible — conservez votre code de suivi</p>
+                                <p style="margin: 5px 0 0 0; color: #6b7280; font-size: 14px;">Conservez précieusement votre code de suivi — il vous permettra de consulter votre demande en ligne</p>
                             </div>
                         </div>
                         

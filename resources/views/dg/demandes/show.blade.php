@@ -23,6 +23,11 @@
                         <a href="{{ route('dg.demandes.index') }}" class="btn btn-outline-primary btn-modern btn-sm">
                             <i class="fas fa-arrow-left me-1"></i>Retour
                         </a>
+                        @if(in_array($demande->workflow_status, ['en_revue', 'document_attente', 'signee', 'scannee'], true))
+                        <button class="btn btn-warning-modern btn-modern btn-sm" onclick="complementRequest({{ $demande->id }})">
+                            <i class="fas fa-file-circle-plus me-1"></i>Demander des compléments
+                        </button>
+                        @endif
                         @if($demande->workflow_status === 'scannee')
                         <button class="btn btn-success-modern btn-modern btn-sm" onclick="approveRequest({{ $demande->id }})">
                             <i class="fas fa-check me-1"></i>Approuver
@@ -354,6 +359,30 @@
 </div>
 
 <!-- Modale de rejet -->
+<div class="modal fade" id="complementModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="complementForm" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title">Demander des pièces complémentaires</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <label for="complementReason" class="form-label fw-bold">Motif adressé au demandeur <span class="text-danger">*</span></label>
+                    <textarea id="complementReason" class="form-control" rows="4" maxlength="1000" required></textarea>
+                    <div class="form-text">Minimum 10 caractères. Ce message est visible par le demandeur dans son suivi.</div>
+                    <div class="invalid-feedback">Le motif est obligatoire (10 caractères minimum).</div>
+                    <div id="complementServerError" class="alert alert-danger mt-3 d-none" role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-warning">Envoyer la demande</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -491,6 +520,48 @@ function setRejectBusy(busy) {
     rejectReason.disabled = busy;
     rejectSpinner.classList.toggle('d-none', !busy);
 }
+
+let complementTargetId = null;
+function complementRequest(id) {
+    complementTargetId = id;
+    const reason = document.getElementById('complementReason');
+    reason.value = '';
+    reason.classList.remove('is-invalid');
+    document.getElementById('complementServerError').classList.add('d-none');
+    new bootstrap.Modal(document.getElementById('complementModal')).show();
+}
+
+document.getElementById('complementForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    const reason = document.getElementById('complementReason');
+    const serverError = document.getElementById('complementServerError');
+    if (reason.value.trim().length < 10) {
+        reason.classList.add('is-invalid');
+        reason.focus();
+        return;
+    }
+    reason.classList.remove('is-invalid');
+    fetch(`/dg/demandes/${complementTargetId}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify({ statut: 'document_attente', public_comment: reason.value.trim() })
+    })
+    .then(response => response.json().catch(() => ({})).then(data => ({ ok: response.ok, data })))
+    .then(({ ok, data }) => {
+        if (ok && data.success) { location.reload(); return; }
+        serverError.textContent = data.message || 'La demande de compléments n'a pas pu être enregistrée.';
+        serverError.classList.remove('d-none');
+    })
+    .catch(() => {
+        serverError.textContent = 'Erreur de connexion. Veuillez réessayer.';
+        serverError.classList.remove('d-none');
+    });
+});
 
 function rejectRequest(id) {
     rejectTargetId = id;

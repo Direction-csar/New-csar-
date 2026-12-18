@@ -554,6 +554,7 @@
     $admUserName = $admUser->name ?? ($admIsCtc ? 'CTC' : 'Administrateur');
     $admInitials = collect(preg_split('/\s+/', trim($admUserName)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('') ?: 'A';
     $admRoleLabels = [
+        'assistant_dg' => 'Assistant du DG',
         'super_admin' => 'Super administrateur',
         'admin' => 'Administrateur',
         'dg' => 'Direction générale',
@@ -605,11 +606,11 @@
             ]],
             ['title' => 'Demandes', 'items' => [
                 ['label' => 'Demandes', 'icon' => 'fa-clipboard-list', 'url' => route('admin.demandes.index'), 'active' => request()->routeIs('admin.demandes.*') && !request()->routeIs('admin.demandes.duplicates.*') && !request()->routeIs('admin.demandes.dg-*') && !request()->routeIs('admin.demandes.workflow-history')],
-                ['label' => 'Doublons', 'icon' => 'fa-clone', 'url' => route('admin.demandes.duplicates.index'), 'active' => request()->routeIs('admin.demandes.duplicates.*'), 'show' => $isAdmin],
+                ['label' => 'Doublons', 'icon' => 'fa-clone', 'url' => route('admin.demandes.duplicates.index'), 'active' => request()->routeIs('admin.demandes.duplicates.*'), 'show' => $isAdmin || $userRole === 'assistant_dg'],
                 ['label' => 'Workflow', 'icon' => 'fa-list-check', 'url' => route('admin.demandes.dg-dashboard'), 'active' => request()->routeIs('admin.demandes.dg-dashboard'), 'show' => $isSignataire || $isScanneur || $isDg, 'badge' => $wfCount > 0 ? $wfCount : null, 'badgeClass' => 'is-alert'],
                 ['label' => 'Validation DG', 'icon' => 'fa-stamp', 'url' => route('admin.demandes.dg-pending'), 'active' => request()->routeIs('admin.demandes.dg-pending'), 'show' => $isDg, 'badge' => $dgPendingCount > 0 ? $dgPendingCount : null, 'badgeClass' => 'is-alert'],
-                ['label' => 'Historique', 'icon' => 'fa-clock-rotate-left', 'url' => route('admin.demandes.workflow-history'), 'active' => request()->routeIs('admin.demandes.workflow-history'), 'show' => $isAdmin || $isDg],
-                ['label' => 'Carte des demandes', 'icon' => 'fa-map-location-dot', 'url' => route('admin.carte-demandes.index'), 'active' => request()->routeIs('admin.carte-demandes.*'), 'show' => $isAdmin],
+                ['label' => 'Historique', 'icon' => 'fa-clock-rotate-left', 'url' => route('admin.demandes.workflow-history'), 'active' => request()->routeIs('admin.demandes.workflow-history'), 'show' => $isAdmin || $isDg || $userRole === 'assistant_dg'],
+                ['label' => 'Carte des demandes', 'icon' => 'fa-map-location-dot', 'url' => route('admin.carte-demandes.index'), 'active' => request()->routeIs('admin.carte-demandes.*'), 'show' => $isAdmin || $userRole === 'assistant_dg'],
             ]],
             ['title' => 'Opérations', 'items' => [
                 ['label' => 'Distribution', 'icon' => 'fa-hands-holding-circle', 'url' => url('/admin/distribution'), 'active' => request()->is('admin/distribution*')],

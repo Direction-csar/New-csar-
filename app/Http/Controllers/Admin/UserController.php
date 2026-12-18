@@ -103,7 +103,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email|max:255',
             'phone' => 'required|string|max:20',
-            'role' => 'required|string|in:admin,dg,drh,entrepot,responsable,agent,magasinier,distributeur,scanner,dtl,cpm,dpse,inspecteur,comptable,superviseur,ctc,sim_admin',
+            'role' => 'required|string|in:admin,dg,drh,entrepot,responsable,agent,magasinier,distributeur,scanner,dtl,cpm,dpse,inspecteur,comptable,superviseur,ctc,sim_admin,assistant_dg',
             'status' => 'required|string|in:actif,inactif',
             'password' => 'required|string|min:8|confirmed',
             'warehouse_id' => 'required_if:role,magasinier|nullable|exists:warehouses,id',
@@ -191,7 +191,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email,' . $id,
             'phone' => 'required|string|max:20',
-            'role' => 'required|string|in:admin,dg,drh,entrepot,responsable,agent,magasinier,distributeur,scanner,dtl,cpm,dpse,inspecteur,comptable,superviseur,ctc,sim_admin',
+            'role' => 'required|string|in:admin,dg,drh,entrepot,responsable,agent,magasinier,distributeur,scanner,dtl,cpm,dpse,inspecteur,comptable,superviseur,ctc,sim_admin,assistant_dg',
             'status' => 'required|string|in:actif,inactif'
         ]);
 

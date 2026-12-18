@@ -142,6 +142,9 @@ class DemandeController extends Controller
                 case 'rejetee':
                     $demande = $service->dgValidate($demande, false, $comment, $actor, $request->input('public_comment'));
                     break;
+                case 'document_attente':
+                    $demande = $service->advance($demande, 'document_attente', $comment, $actor, $request->input('public_comment'));
+                    break;
                 case 'en_cours':
                 case 'en_attente':
                     $demande = $service->advance($demande, 'en_revue', $comment, $actor);

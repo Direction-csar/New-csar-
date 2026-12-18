@@ -450,7 +450,7 @@
             <div style="display: table-cell; vertical-align: middle; padding-left: 20px;">
                 <div style="font-weight: bold; font-size: 12px; color: #1f2937; margin-bottom: 6px;">VÉRIFICATION D'AUTHENTICITÉ</div>
                 <div style="font-size: 10px; color: #374151; line-height: 1.5;">
-                    Scannez ce QR code pour accéder au suivi sécurisé. Une vérification par email est nécessaire.<br>
+                    Scannez ce QR code ou saisissez votre référence sur csar.sn/suivi pour suivre votre demande.<br>
                     URL : {{ $verifyUrl }}
                 </div>
             </div>

@@ -86,6 +86,7 @@
                                     <option value="superviseur" {{ old('role') == 'superviseur' ? 'selected' : '' }}>Superviseur</option>
                                     <option value="ctc" {{ old('role') == 'ctc' ? 'selected' : '' }}>CTC</option>
                                     <option value="sim_admin" {{ old('role') == 'sim_admin' ? 'selected' : '' }}>Administrateur SIM</option>
+                                    <option value="assistant_dg" {{ old('role') == 'assistant_dg' ? 'selected' : '' }}>Assistant du DG</option>
                                 </select>
                             </div>
 
