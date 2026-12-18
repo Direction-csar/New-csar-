@@ -185,7 +185,12 @@ class SimMobileAppController extends Controller
                         $retail = round(($high + $low) / 2, 2);
                     }
 
-                    SimMobileCollection::create([
+                    SimMobileCollection::updateOrCreate(
+                        [
+                            'fiche_id' => $fiche->id,
+                            'product_id' => $item['product_id'],
+                        ],
+                        [
                         'collector_id' => $collector->id,
                         'market_id' => $request->market_id,
                         'product_id' => $item['product_id'],
@@ -203,8 +208,8 @@ class SimMobileAppController extends Controller
                         'survey_type' => $surveyType,
                         'sync_status' => 'synced',
                         'synced_at' => now(),
-                        'fiche_id' => $fiche->id,
-                    ]);
+                        ]
+                    );
                 }
 
                 $collector->incrementCollectionCount();

@@ -130,6 +130,35 @@ class SimMobileAppApiTest extends TestCase
         $this->assertEquals(1, SimMobileCollection::count());
     }
 
+    public function test_resubmission_same_week_updates_lines_without_duplicates(): void
+    {
+        $market = $this->market();
+        $collector = $this->collector([$market->id]);
+        $mil = $this->product();
+        $this->actingCollector($collector);
+
+        $this->postJson('/mobile/v1/fiches', [
+            'client_uuid' => 'uuid-semaine-1',
+            'market_id' => $market->id,
+            'collection_date' => now()->toDateString(),
+            'items' => [['product_id' => $mil->id, 'quantity' => 100, 'retail_price' => 350]],
+        ])->assertCreated();
+
+        // nouvelle soumission la meme semaine (correction) : doit mettre a jour, pas dupliquer
+        $this->postJson('/mobile/v1/fiches', [
+            'client_uuid' => 'uuid-semaine-2',
+            'market_id' => $market->id,
+            'collection_date' => now()->toDateString(),
+            'items' => [['product_id' => $mil->id, 'quantity' => 120, 'retail_price' => 360]],
+        ])->assertCreated();
+
+        $this->assertEquals(1, SimFiche::count());
+        $this->assertEquals(1, SimMobileCollection::count());
+        $line = SimMobileCollection::first();
+        $this->assertEquals(120, (float) $line->quantity_collected);
+        $this->assertEquals(360, (float) $line->retail_price);
+    }
+
     public function test_submit_fiche_refuses_unassigned_market_and_duplicates_are_ignored(): void
     {
         $market = $this->market();
