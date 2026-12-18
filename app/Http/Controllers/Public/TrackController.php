@@ -4,19 +4,20 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\PublicRequest;
-use App\Services\RequestTrackingService;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class TrackController extends Controller
 {
-    public function __construct(private RequestTrackingService $tracking)
+    /** Retire espaces, espaces insécables et caractères invisibles d'une référence collée. */
+    private static function normalizeReference(string $reference): string
     {
+        return strtoupper((string) preg_replace('/[\s\x{00A0}\x{200B}-\x{200D}\x{2060}\x{FEFF}]+/u', '', $reference));
     }
 
     public function index(Request $request)
     {
-        $reference = RequestTrackingService::normalizeReference((string) $request->query('code', ''));
+        $reference = self::normalizeReference((string) $request->query('code', ''));
         $dossier = null;
         if ($reference !== '') {
             $dossier = PublicRequest::where('tracking_code', $reference)->first();
@@ -31,7 +32,7 @@ class TrackController extends Controller
     public function track(Request $request)
     {
         $request->validate(['tracking_code' => 'required|string|max:40']);
-        $reference = RequestTrackingService::normalizeReference((string) $request->input('tracking_code'));
+        $reference = self::normalizeReference((string) $request->input('tracking_code'));
         if (!PublicRequest::where('tracking_code', $reference)->exists()) {
             return back()->with('tracking_error', 'Référence introuvable. Vérifiez le numéro indiqué sur votre récépissé.')
                 ->withInput(['tracking_code' => $reference]);
