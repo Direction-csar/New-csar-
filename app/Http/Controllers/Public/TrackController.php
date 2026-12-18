@@ -74,21 +74,33 @@ class TrackController extends Controller
                 ->with('tracking_error', 'Ticket introuvable ou annulé.');
         }
 
-        $qr = $this->qrSvg($ticket->qr_token);
-
         return Pdf::loadView('public.pdf.aid-ticket', [
             'ticket' => $ticket,
             'demande' => $ticket->publicRequest,
-            'qrSvg' => $qr,
-        ])->download('ticket-retrait-' . $ticket->ticket_code . '.pdf');
+            'qrMatrix' => $this->qrMatrix($ticket->qr_token),
+            'logoBase64' => $this->logoBase64(),
+        ])->setPaper([0, 0, 226.77, 841.89]) // 80 mm de large, format reçu
+            ->download('ticket-retrait-' . $ticket->ticket_code . '.pdf');
     }
 
-    private function qrSvg(string $content, int $size = 220): string
+    /**
+     * Matrice QR brute (cases noires/blanches) rendue en tableau HTML :
+     * affichage garanti dans dompdf, sans dépendre d'imagick ni du SVG.
+     */
+    private function qrMatrix(string $content): \BaconQrCode\Encoder\ByteMatrix
     {
-        $renderer = new \BaconQrCode\Renderer\ImageRenderer(
-            new \BaconQrCode\Renderer\RendererStyle\RendererStyle($size, 1),
-            new \BaconQrCode\Renderer\Image\SvgImageBackEnd()
-        );
-        return (new \BaconQrCode\Writer($renderer))->writeString($content);
+        return \BaconQrCode\Encoder\Encoder::encode(
+            $content,
+            \BaconQrCode\Common\ErrorCorrectionLevel::M()
+        )->getMatrix();
+    }
+
+    private function logoBase64(): string
+    {
+        $path = public_path('images/csar-logo.png');
+        if (!is_file($path)) {
+            return '';
+        }
+        return 'data:image/png;base64,' . base64_encode(file_get_contents($path));
     }
 }

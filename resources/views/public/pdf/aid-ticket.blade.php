@@ -2,155 +2,210 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Ticket de retrait {{ $ticket->ticket_code }} - CSAR</title>
+    <title>Ticket {{ $ticket->ticket_code }} - CSAR</title>
     <style>
-        @page { margin: 12mm 15mm; size: A4; }
+        @page { margin: 4mm 5mm; }
+        html, body { background: #fff; }
         body {
-            font-family: 'DejaVu Sans', Arial, sans-serif;
-            font-size: 11px;
-            line-height: 1.5;
-            color: #222;
+            font-family: 'DejaVu Sans Mono', 'Courier', monospace;
+            font-size: 8.5px;
+            color: #000;
             margin: 0;
+            padding: 0;
         }
-        .header {
-            text-align: center;
-            border-bottom: 3px solid #166534;
-            padding-bottom: 12px;
-            margin-bottom: 18px;
-        }
-        .header .org {
-            font-size: 10px;
-            letter-spacing: 1px;
-            color: #555;
-            text-transform: uppercase;
-        }
-        .header h1 {
-            font-size: 20px;
-            color: #166534;
-            margin: 4px 0 2px;
-        }
-        .header .subtitle { font-size: 11px; color: #555; }
-        .ticket-box {
-            border: 2px dashed #166534;
-            border-radius: 8px;
-            padding: 18px;
-        }
-        .row { display: table; width: 100%; }
-        .col-left { display: table-cell; vertical-align: top; width: 60%; padding-right: 15px; }
-        .col-right { display: table-cell; vertical-align: top; width: 40%; text-align: center; }
-        .code {
-            font-size: 22px;
+        .center { text-align: center; }
+        .logo { width: 55px; margin-bottom: 3px; }
+        .org {
             font-weight: bold;
-            letter-spacing: 2px;
-            color: #111;
-            background: #f0fdf4;
-            border: 1px solid #166534;
-            padding: 6px 12px;
-            display: inline-block;
-            margin-bottom: 12px;
+            font-size: 9.5px;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
         }
-        table.info { width: 100%; border-collapse: collapse; margin-top: 6px; }
-        table.info td { padding: 4px 6px; vertical-align: top; }
-        table.info td.label { color: #666; width: 130px; font-size: 10px; text-transform: uppercase; }
-        table.kit { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        table.kit th {
-            background: #166534; color: #fff; padding: 5px 8px;
-            font-size: 10px; text-align: left; text-transform: uppercase;
-        }
-        table.kit td { border-bottom: 1px solid #ddd; padding: 5px 8px; }
-        .instructions {
-            background: #fffbeb;
-            border-left: 4px solid #d97706;
-            padding: 8px 12px;
-            margin-top: 12px;
+        .doc-title {
+            font-weight: bold;
             font-size: 10.5px;
+            letter-spacing: 1px;
+            margin-top: 3px;
         }
-        .qr-img { width: 180px; height: 180px; }
-        .qr-caption { font-size: 9px; color: #666; margin-top: 4px; }
-        .footer {
-            margin-top: 20px;
+        .dash {
+            border-top: 1px dashed #000;
+            margin: 5px 0;
+        }
+        .copy-label {
             text-align: center;
-            font-size: 9px;
-            color: #777;
-            border-top: 1px solid #ddd;
-            padding-top: 8px;
-        }
-        .status-collected {
-            color: #b91c1c;
             font-weight: bold;
-            border: 2px solid #b91c1c;
-            padding: 4px 10px;
-            display: inline-block;
-            margin-top: 8px;
-            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 2px 0;
+        }
+        table.fields { width: 100%; border-collapse: collapse; margin: 3px 0; }
+        table.fields td {
+            padding: 1.5px 0;
+            vertical-align: top;
+            font-size: 8.5px;
+        }
+        table.fields td.lbl { text-align: left; width: 42%; }
+        table.fields td.val { text-align: right; font-weight: bold; }
+        .qr-wrap { text-align: center; margin: 4px 0 2px; background: #fff; padding: 3mm 0; }
+        table.qr {
+            border-collapse: collapse;
+            margin: 0 auto;
+        }
+        table.qr td {
+            width: 1.55mm;
+            height: 1.55mm;
+            padding: 0;
+            font-size: 0;
+            line-height: 0;
+        }
+        table.qr td.b { background: #000; }
+        table.qr td.w { background: #fff; }
+        .scan-label {
+            text-align: center;
+            font-size: 8px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            margin: 3px 0 1px;
+        }
+        .section-title {
+            text-align: center;
+            font-weight: bold;
+            font-size: 9px;
+            letter-spacing: 0.5px;
+            padding: 2px 0;
+        }
+        table.items { width: 100%; border-collapse: collapse; }
+        table.items th {
+            text-align: left;
+            font-size: 8.5px;
+            padding: 1px 0;
+        }
+        table.items th:last-child, table.items td:last-child { text-align: right; }
+        table.items td { font-size: 8.5px; padding: 1px 0; }
+        table.items tr.dots td {
+            border-top: 1px dotted #999;
+            font-size: 1px;
+            padding: 0;
+        }
+        .meta-table { width: 100%; border-collapse: collapse; margin-top: 3px; }
+        .meta-table td { font-size: 8px; padding: 1px 0; }
+        .meta-table td.r { text-align: right; }
+        .keep {
+            text-align: center;
+            font-size: 8px;
+            margin-top: 6px;
+        }
+        .brand {
+            text-align: center;
+            font-weight: bold;
+            font-size: 9px;
+            margin-top: 4px;
+        }
+        .instructions-box {
+            font-size: 7.8px;
+            border: 1px solid #000;
+            padding: 3px 5px;
+            margin-top: 4px;
+        }
+        .collected-stamp {
+            text-align: center;
+            font-weight: bold;
+            font-size: 10px;
+            border: 2px solid #000;
+            padding: 3px;
+            margin-top: 6px;
         }
     </style>
 </head>
 <body>
-    <div class="header">
-        <div class="org">Commissariat à la Sécurité Alimentaire et à la Résilience</div>
-        <h1>TICKET DE RETRAIT</h1>
-        <div class="subtitle">Aide alimentaire — République du Sénégal</div>
+    <div class="center">
+        @if($logoBase64)
+            <img src="{{ $logoBase64 }}" alt="CSAR" class="logo">
+        @endif
+        <div class="org">COMMISSARIAT À LA SÉCURITÉ<br>ALIMENTAIRE ET À LA RÉSILIENCE</div>
+        <div class="doc-title">TICKET DE RETRAIT</div>
     </div>
 
-    <div class="ticket-box">
-        <div class="row">
-            <div class="col-left">
-                <div class="code">{{ $ticket->ticket_code }}</div>
+    <div class="dash"></div>
+    <div class="copy-label">COPIE CLIENT</div>
+    <div class="dash"></div>
 
-                <table class="info">
-                    <tr>
-                        <td class="label">Bénéficiaire</td>
-                        <td><b>{{ $demande->full_name }}</b></td>
-                    </tr>
-                    <tr>
-                        <td class="label">Référence dossier</td>
-                        <td>{{ $demande->tracking_code }}</td>
-                    </tr>
-                    <tr>
-                        <td class="label">Lieu de retrait</td>
-                        <td><b>{{ $ticket->pickupLabel() }}</b></td>
-                    </tr>
-                    <tr>
-                        <td class="label">Émis le</td>
-                        <td>{{ $ticket->issued_at?->format('d/m/Y') }}</td>
-                    </tr>
-                </table>
+    <table class="fields">
+        <tr>
+            <td class="lbl">N° TICKET</td>
+            <td class="val">{{ $ticket->ticket_code }}</td>
+        </tr>
+        <tr>
+            <td class="lbl">BÉNÉFICIAIRE</td>
+            <td class="val">{{ $demande->full_name }}</td>
+        </tr>
+        <tr>
+            <td class="lbl">SITE</td>
+            <td class="val">{{ $ticket->pickupLabel() }}</td>
+        </tr>
+        <tr>
+            <td class="lbl">RÉF. DOSSIER</td>
+            <td class="val">{{ $demande->tracking_code }}</td>
+        </tr>
+        <tr>
+            <td class="lbl">DATE D'ÉMISSION</td>
+            <td class="val">{{ $ticket->issued_at?->format('d/m/Y H:i') }}</td>
+        </tr>
+    </table>
 
-                <table class="kit">
-                    <thead>
-                        <tr><th>Produit</th><th>Quantité</th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach($ticket->items as $item)
-                            <tr>
-                                <td>{{ $item->label }}</td>
-                                <td><b>{{ rtrim(rtrim(number_format($item->quantity, 2), '0'), '.') }} {{ $item->unit }}</b></td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+    <div class="dash"></div>
 
-                @if($ticket->pickup_instructions)
-                    <div class="instructions">
-                        <b>Instructions :</b> {{ $ticket->pickup_instructions }}
-                    </div>
-                @endif
+    <div class="qr-wrap">
+        <table class="qr">
+            @for($y = 0; $y < $qrMatrix->getHeight(); $y++)
+                <tr>
+                    @for($x = 0; $x < $qrMatrix->getWidth(); $x++)
+                        <td class="{{ $qrMatrix->get($x, $y) ? 'b' : 'w' }}"></td>
+                    @endfor
+                </tr>
+            @endfor
+        </table>
+    </div>
+    <div class="scan-label">SCANNEZ POUR VÉRIFIER LE TICKET</div>
 
-                @if($ticket->status === 'collected')
-                    <div class="status-collected">Kit déjà remis le {{ $ticket->collected_at?->format('d/m/Y') }}</div>
-                @endif
-            </div>
-            <div class="col-right">
-                <div class="qr-img">{!! $qrSvg !!}</div>
-                <div class="qr-caption">Présentez ce QR code au magasin.<br>Il sera scanné lors de la remise du kit.</div>
-            </div>
+    <div class="dash"></div>
+    <div class="section-title">ARTICLES À RETIRER</div>
+
+    <table class="items">
+        <tr>
+            <th>ARTICLE</th>
+            <th>QUANTITÉ</th>
+        </tr>
+        <tr class="dots"><td colspan="2"></td></tr>
+        @foreach($ticket->items as $item)
+            <tr>
+                <td>{{ $item->label }}</td>
+                <td>{{ rtrim(rtrim(number_format($item->quantity, 2), '0'), '.') }} {{ $item->unit }}</td>
+            </tr>
+        @endforeach
+    </table>
+
+    @if($ticket->pickup_instructions)
+        <div class="instructions-box">
+            <b>INSTRUCTIONS :</b> {{ $ticket->pickup_instructions }}
         </div>
-    </div>
+    @endif
 
-    <div class="footer">
-        Ce ticket est strictement personnel et utilisable une seule fois. Toute reproduction est inutilisable :
-        le système enregistre chaque scan. — CSAR, Sicap Liberté 6, Dakar — www.csar.sn
+    @if($ticket->status === 'collected')
+        <div class="collected-stamp">KIT DÉJÀ REMIS LE {{ $ticket->collected_at?->format('d/m/Y') }}</div>
+    @endif
+
+    <div class="dash"></div>
+
+    <table class="meta-table">
+        <tr>
+            <td>DATE : {{ now()->format('d/m/Y') }}</td>
+            <td class="r">TICKET : {{ $ticket->ticket_code }}</td>
+        </tr>
+    </table>
+
+    <div class="keep">
+        Conservez ce ticket pour le retrait de<br>votre aide. Il ne peut servir qu'une seule fois.
     </div>
+    <div class="brand">CSAR — Sécurité alimentaire et résilience</div>
 </body>
 </html>
