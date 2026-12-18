@@ -264,6 +264,13 @@ $directionSlug = strtolower($direction);
             <span class="menu-text">Tableau de bord</span>
         </a>
 
+        @if(Route::has('courrier.' . $directionSlug . '.index'))
+        <a href="{{ route('courrier.' . $directionSlug . '.index') }}" class="menu-link {{ str_contains($currentRoute, 'courrier.') ? 'active' : '' }}">
+            <i class="fas fa-envelope-open-text"></i>
+            <span class="menu-text">Courriers affectés</span>
+        </a>
+        @endif
+
         @if($directionSlug === 'dtl' && Route::has('dtl.demandes.index'))
         <a href="{{ route('dtl.demandes.index') }}" class="menu-link {{ str_contains($currentRoute, 'dtl.demandes') ? 'active' : '' }}">
             <i class="fas fa-inbox"></i>

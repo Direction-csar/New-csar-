@@ -473,6 +473,13 @@ Route::prefix('dg')->name('dg.')->group(function () {
         // Archives transversales : lecture seule sur toutes les directions
         // (recherche globale, filtres, statistiques, historique de consultation)
         Route::get('/archives', [App\Http\Controllers\DG\ArchiveController::class, 'index'])->name('archives.index');
+
+        // === COURRIER — lecture et fiche de circulation (DG) ===
+        Route::get('/courrier', [App\Http\Controllers\DG\CourrierController::class, 'index'])->name('courrier.index');
+        Route::get('/courrier/{id}', [App\Http\Controllers\DG\CourrierController::class, 'show'])->name('courrier.show');
+        Route::post('/courrier/{id}/transmettre', [App\Http\Controllers\DG\CourrierController::class, 'transmettre'])->name('courrier.transmettre');
+        Route::get('/courrier/{id}/document', [App\Http\Controllers\DG\CourrierController::class, 'document'])->name('courrier.document');
+        Route::get('/courrier/{id}/reponse/{circulationId}', [App\Http\Controllers\DG\CourrierController::class, 'reponseDocument'])->name('courrier.reponse-document');
         Route::get('/archives/{archive}', [App\Http\Controllers\DG\ArchiveController::class, 'show'])->name('archives.show');
         Route::get('/archives/{archive}/download', [App\Http\Controllers\DG\ArchiveController::class, 'download'])->name('archives.download');
 
@@ -697,6 +704,19 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/demandes/bulk-workflow', [DemandesController::class, 'bulkWorkflow'])->name('demandes.bulk-workflow');
         Route::get('/dg-dashboard', [DemandesController::class, 'dgDashboard'])->name('demandes.dg-dashboard');
         Route::get('/workflow-history', [DemandesController::class, 'workflowHistory'])->name('demandes.workflow-history');
+
+        // === GESTION DU COURRIER (bureau courrier : admin / assistant DG) ===
+        Route::middleware('workflow.role:admin,super_admin,assistant_dg')->group(function () {
+            Route::get('/courrier', [App\Http\Controllers\Admin\CourrierController::class, 'index'])->name('courrier.index');
+            Route::get('/courrier/nouveau', [App\Http\Controllers\Admin\CourrierController::class, 'create'])->name('courrier.create');
+            Route::post('/courrier', [App\Http\Controllers\Admin\CourrierController::class, 'store'])->name('courrier.store');
+            Route::get('/courrier/{id}', [App\Http\Controllers\Admin\CourrierController::class, 'show'])->name('courrier.show');
+            Route::post('/courrier/{id}/presenter-dg', [App\Http\Controllers\Admin\CourrierController::class, 'presenterDg'])->name('courrier.presenter-dg');
+            Route::post('/courrier/{id}/classer', [App\Http\Controllers\Admin\CourrierController::class, 'classer'])->name('courrier.classer');
+            Route::post('/courrier/{id}/echeance', [App\Http\Controllers\Admin\CourrierController::class, 'echeance'])->name('courrier.echeance');
+            Route::get('/courrier/{id}/document', [App\Http\Controllers\Admin\CourrierController::class, 'document'])->name('courrier.document');
+            Route::get('/courrier/{id}/fiche-pdf', [App\Http\Controllers\Admin\CourrierController::class, 'fichePdf'])->name('courrier.fiche-pdf');
+        });
 
         // Distribution (ancien système : campagnes, bons-matière, doublons, exports)
         Route::prefix('distribution')->name('distribution.')->group(function () {
@@ -1531,6 +1551,21 @@ foreach (['cpm', 'dpse', 'dtl'] as $directionSlug) {
 
     Route::middleware(["direction:{$directionSlug}"])->group(function () use ($directionSlug) {
         Route::get("/admin/{$directionSlug}", fn () => app(\App\Http\Controllers\DirectionDashboardController::class)->index($directionSlug))->name($directionSlug === 'dtl' ? 'dtl.portal-dashboard' : "{$directionSlug}.dashboard");
+
+        // === COURRIER — espace direction (accusé, traitement, compte rendu) ===
+        Route::prefix("courrier/{$directionSlug}")->name("courrier.{$directionSlug}.")->group(function () use ($directionSlug) {
+            $ctrl = \App\Http\Controllers\DirectionCourrierController::class;
+            Route::get('/', fn () => app($ctrl)->index($directionSlug))->name('index');
+            Route::get('/{circulationId}', fn ($circulationId) => app($ctrl)->show($directionSlug, $circulationId))->name('show');
+            Route::post('/{circulationId}/accuser', fn ($circulationId) => app($ctrl)->accuserReception($directionSlug, $circulationId))->name('accuser');
+            Route::post('/{circulationId}/demarrer', fn ($circulationId) => app($ctrl)->demarrer($directionSlug, $circulationId))->name('demarrer');
+            Route::post('/{circulationId}/repondre', fn (\Illuminate\Http\Request $request, $circulationId) => app($ctrl)->repondre($request, $directionSlug, $circulationId))->name('repondre');
+            Route::post('/{circulationId}/difficulte', fn (\Illuminate\Http\Request $request, $circulationId) => app($ctrl)->signalerDifficulte($request, $directionSlug, $circulationId))->name('difficulte');
+            Route::post('/{circulationId}/reprendre', fn ($circulationId) => app($ctrl)->reprendre($directionSlug, $circulationId))->name('reprendre');
+            Route::post('/{circulationId}/cloturer', fn ($circulationId) => app($ctrl)->cloturer($directionSlug, $circulationId))->name('cloturer');
+            Route::get('/{circulationId}/document', fn ($circulationId) => app($ctrl)->document($directionSlug, $circulationId))->name('document');
+            Route::get('/{circulationId}/reponse-document', fn ($circulationId) => app($ctrl)->reponseDocument($directionSlug, $circulationId))->name('reponse-document');
+        });
 
         Route::prefix("archives/{$directionSlug}")->name("archives.{$directionSlug}.")->group(function () use ($directionSlug) {
             $controller = 'App\\Http\\Controllers\\' . ucfirst($directionSlug) . '\\ArchiveController';

@@ -641,6 +641,9 @@
                 ['label' => 'Statistiques', 'icon' => 'fa-chart-column', 'url' => route('admin.statistics'), 'active' => request()->routeIs('admin.statistics*')],
                 ['label' => 'Chiffres clés', 'icon' => 'fa-calculator', 'url' => route('admin.chiffres-cles.index'), 'active' => request()->routeIs('admin.chiffres-cles*')],
             ]],
+            ['title' => 'Courrier', 'items' => [
+                ['label' => 'Gestion du courrier', 'icon' => 'fa-envelope-open-text', 'url' => route('admin.courrier.index'), 'active' => request()->routeIs('admin.courrier.*')],
+            ]],
             ['title' => 'Archives', 'items' => [
                 ['label' => 'Gestion des archives', 'icon' => 'fa-box-archive', 'url' => route('admin.archives.index'), 'active' => request()->routeIs('admin.archives.*')],
                 ['label' => 'Archives DFC', 'icon' => 'fa-folder', 'url' => route('archives.dfc.index'), 'active' => request()->routeIs('archives.dfc.*')],
