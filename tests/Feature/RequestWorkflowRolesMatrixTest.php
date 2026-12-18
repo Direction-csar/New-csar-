@@ -120,11 +120,34 @@ class RequestWorkflowRolesMatrixTest extends TestCase
         $this->assertSame('rejetee', $rejetee->workflow_status);
     }
 
-    public function test_admin_cannot_reject_after_transmission(): void
+    public function test_admin_has_full_dg_powers(): void
     {
         $admin = $this->makeUser('admin');
+
+        // signer (le document signé doit exister, règle métier inchangée)
+        $enRevue = $this->makeRequest('en_revue');
+        $enRevue->update(['dg_signature_file' => 'demandes/signatures/doc.pdf']);
+        $demande = $this->service()->advance($enRevue, 'signee', null, $admin);
+        $this->assertSame('signee', $demande->workflow_status);
+
+        // valider puis approuver
         $scannee = $this->makeRequest('scannee');
-        $this->expectException(ValidationException::class);
-        $this->service()->advance($scannee, 'rejetee', null, $admin, 'Tentative admin après scan');
+        $demande = $this->service()->advance($scannee, 'validee_dg', null, $admin);
+        $this->assertSame('validee_dg', $demande->workflow_status);
+        $demande = $this->service()->advance($demande, 'approuvee', null, $admin);
+        $this->assertSame('approuvee', $demande->workflow_status);
+
+        // rejeter après transmission (prérogative DG)
+        $signee = $this->makeRequest('signee');
+        $rejetee = $this->service()->advance($signee, 'rejetee', null, $admin, 'Motif admin après transmission');
+        $this->assertSame('rejetee', $rejetee->workflow_status);
+    }
+
+    public function test_super_admin_has_full_dg_powers(): void
+    {
+        $superAdmin = $this->makeUser('super_admin');
+        $scannee = $this->makeRequest('scannee');
+        $demande = $this->service()->advance($scannee, 'validee_dg', null, $superAdmin);
+        $this->assertSame('validee_dg', $demande->workflow_status);
     }
 }

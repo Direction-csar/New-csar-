@@ -353,30 +353,22 @@ class DemandePortalRefonteTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('exactitude');
     }
 
-    public function test_tracking_two_step_flow_keeps_security(): void
+    public function test_tracking_direct_access_by_code(): void
     {
         $this->postJson('/demande', $this->payload())->assertOk();
         $d = PublicRequest::sole();
 
-        // Étape 1 : référence invalide → erreur générique, pas de fuite
-        $this->post('/suivi', ['action' => 'lookup', 'tracking_code' => 'CSAR-INEXISTANT'])
+        // Référence invalide → erreur générique, pas de fuite
+        $this->post('/suivi', ['tracking_code' => 'CSAR-INEXISTANT'])
             ->assertRedirect()->assertSessionHas('tracking_error');
 
-        // Étape 1 : référence valide → étape email proposée, rien d'exposé
-        $this->post('/suivi', ['action' => 'lookup', 'tracking_code' => $d->tracking_code])
-            ->assertRedirect()->assertSessionHas('tracking_verify')
-            ->assertSessionMissing('tracking_error');
-
-        // Étape 2 : email → réponse générique (même pour un mauvais email)
-        $this->post('/suivi', ['tracking_code' => $d->tracking_code, 'email' => 'wrong@example.test'])
-            ->assertRedirect()->assertSessionHas('tracking_message')
-            ->assertSessionMissing('tracking_error');
-
-        // Mauvais code → refus ; le dossier reste non consultable sans OTP
-        $this->post('/suivi', ['tracking_code' => $d->tracking_code, 'email' => $d->email]);
-        $this->post('/suivi', ['action' => 'confirm', 'verification_code' => '000000'])
-            ->assertSessionHas('tracking_error');
-        $this->get('/suivi?code=' . $d->tracking_code)->assertDontSee($d->subject);
+        // Référence valide → accès direct au dossier, sans email ni code OTP
+        $this->post('/suivi', ['tracking_code' => $d->tracking_code])
+            ->assertRedirect(route('suivi.direct', ['code' => $d->tracking_code]));
+        $this->get('/suivi?code=' . $d->tracking_code)
+            ->assertOk()
+            ->assertSee($d->subject)
+            ->assertDontSee('SECRET_INTERNE');
     }
 
     public function test_cni_never_leaks_in_public_summary(): void

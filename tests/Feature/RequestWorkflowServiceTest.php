@@ -152,25 +152,25 @@ class RequestWorkflowServiceTest extends TestCase
         $this->service()->advance($demande, 'en_revue', null, $inspecteur);
     }
 
-    /** @test L'admin ne peut pas valider/approuver à la place de la DG */
-    public function test_admin_cannot_validate_on_behalf_of_dg(): void
+    /** @test L'admin dispose des prérogatives du DG : il peut valider/approuver */
+    public function test_admin_can_validate_like_dg(): void
     {
         $demande = $this->makeRequest('scannee');
         $admin = $this->makeUser('admin');
 
-        $this->expectException(ValidationException::class);
-        $this->service()->dgValidate($demande, true, 'Tentative admin', $admin);
+        $demande = $this->service()->dgValidate($demande, true, 'Validation admin', $admin);
+        $this->assertSame('approuvee', $demande->workflow_status);
     }
 
-    /** @test L'admin ne peut pas marquer la demande comme signée */
-    public function test_admin_cannot_sign(): void
+    /** @test L'admin peut marquer la demande comme signée (prérogatives DG) */
+    public function test_admin_can_sign(): void
     {
         $demande = $this->makeRequest('document_attente');
         $demande->update(['dg_signature_file' => 'demandes/signatures/doc.pdf']);
         $admin = $this->makeUser('admin');
 
-        $this->expectException(ValidationException::class);
-        $this->service()->advance($demande, 'signee', 'Tentative admin', $admin);
+        $demande = $this->service()->advance($demande, 'signee', 'Signature admin', $admin);
+        $this->assertSame('signee', $demande->workflow_status);
     }
 
     /** @test L'admin peut rejeter en triage (avant signature) avec motif */

@@ -51,18 +51,17 @@ class RequestWorkflowService
      * Rôles autorisés à déclencher chaque transition (par statut cible).
      *
      * La signature (« signee ») et la décision (« validee_dg », « approuvee »)
-     * relèvent exclusivement de la Direction Générale : l'administrateur ne
-     * peut ni signer ni approuver à sa place. L'admin garde les opérations
-     * techniques (revue, demande de pièces, enregistrement du scan, clôture)
-     * et le rejet en triage — voir la règle additionnelle dans advance().
+     * relèvent de la Direction Générale ET de l'administrateur général, qui
+     * dispose de toutes les prérogatives du DG. L'assistant du DG n'a aucun
+     * pouvoir décisionnel après transmission — voir advance().
      */
     public const ROLE_MAP = [
         'en_revue'         => ['admin', 'super_admin', 'assistant_dg', 'dg', 'directeur_general'],
         'document_attente' => ['admin', 'super_admin', 'assistant_dg', 'dg', 'directeur_general'],
-        'signee'           => ['signataire', 'dg', 'directeur_general'],
+        'signee'           => ['signataire', 'dg', 'directeur_general', 'admin', 'super_admin'],
         'scannee'          => ['scanneur', 'dg', 'directeur_general', 'admin', 'super_admin', 'assistant_dg'],
-        'validee_dg'       => ['dg', 'directeur_general'],
-        'approuvee'        => ['dg', 'directeur_general'],
+        'validee_dg'       => ['dg', 'directeur_general', 'admin', 'super_admin'],
+        'approuvee'        => ['dg', 'directeur_general', 'admin', 'super_admin'],
         'rejetee'          => ['dg', 'directeur_general', 'admin', 'super_admin', 'assistant_dg'],
         'cloturee'         => ['admin', 'super_admin', 'assistant_dg', 'dg', 'directeur_general', 'dtl'],
     ];
@@ -156,7 +155,7 @@ class RequestWorkflowService
         // Un admin peut rejeter en triage (avant signature) mais ne peut pas
         // annuler la décision ou la signature de la Direction.
         if ($to === 'rejetee'
-            && in_array($actor?->role, ['admin', 'super_admin', 'assistant_dg'], true)
+            && in_array($actor?->role, ['assistant_dg'], true)
             && in_array($from, self::DECISION_STAGES, true)) {
             throw ValidationException::withMessages([
                 'workflow_status' => 'Seule la Direction Générale peut rejeter une demande signée ou en cours de décision.',
