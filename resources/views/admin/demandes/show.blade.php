@@ -196,10 +196,12 @@
                         'soumise' => ['label' => 'Soumise', 'icon' => 'fa-paper-plane', 'desc' => 'Demande reçue'],
                         'en_revue' => ['label' => 'En revue', 'icon' => 'fa-eye', 'desc' => 'Examen par DSAR'],
                         'document_attente' => ['label' => 'Attente document', 'icon' => 'fa-file-alt', 'desc' => 'Attente courrier'],
+                        'transmise_dg' => ['label' => 'Transmise DG', 'icon' => 'fa-share-square', 'desc' => 'Transmise à la Direction'],
                         'signee' => ['label' => 'Signée', 'icon' => 'fa-signature', 'desc' => 'Document signé'],
                         'scannee' => ['label' => 'Scannée', 'icon' => 'fa-file-pdf', 'desc' => 'Document scanné'],
                         'validee_dg' => ['label' => 'Validée DG', 'icon' => 'fa-stamp', 'desc' => 'Validation DG'],
                         'approuvee' => ['label' => 'Approuvée', 'icon' => 'fa-check-circle', 'desc' => 'Demande approuvée'],
+                        'en_cours_traitement' => ['label' => 'En traitement', 'icon' => 'fa-cogs', 'desc' => 'Exécution en cours'],
                     ];
                     $currentStep = $demande->workflow_status ?? 'soumise';
                     $rejected = $currentStep === 'rejetee';

@@ -21,15 +21,17 @@ class RequestWorkflowService
      * Graphe des transitions autorisées sur workflow_status.
      */
     public const GRAPH = [
-        'soumise'          => ['en_revue', 'document_attente', 'rejetee'],
-        'en_revue'         => ['document_attente', 'signee', 'rejetee'],
-        'document_attente' => ['en_revue', 'signee', 'rejetee'],
-        'signee'           => ['scannee', 'document_attente', 'rejetee'],
-        'scannee'          => ['validee_dg', 'rejetee'],
-        'validee_dg'       => ['approuvee', 'rejetee'],
-        'approuvee'        => ['cloturee'],
-        'rejetee'          => [],
-        'cloturee'         => [],
+        'soumise'              => ['en_revue', 'document_attente', 'rejetee'],
+        'en_revue'             => ['document_attente', 'transmise_dg', 'rejetee'],
+        'document_attente'     => ['en_revue', 'transmise_dg', 'rejetee'],
+        'transmise_dg'         => ['signee', 'document_attente', 'rejetee'],
+        'signee'               => ['scannee', 'document_attente', 'rejetee'],
+        'scannee'              => ['validee_dg', 'rejetee'],
+        'validee_dg'           => ['approuvee', 'rejetee'],
+        'approuvee'            => ['en_cours_traitement', 'cloturee'],
+        'en_cours_traitement'  => ['cloturee'],
+        'rejetee'              => [],
+        'cloturee'             => [],
     ];
 
     /**
@@ -41,27 +43,32 @@ class RequestWorkflowService
         'document_attente' => 'pending',
         'signee'           => 'pending',
         'scannee'          => 'pending',
-        'validee_dg'       => 'approved',
-        'approuvee'        => 'approved',
-        'rejetee'          => 'rejected',
-        'cloturee'         => 'completed',
+        'transmise_dg'         => 'pending',
+        'validee_dg'           => 'approved',
+        'approuvee'            => 'approved',
+        'en_cours_traitement'  => 'approved',
+        'rejetee'              => 'rejected',
+        'cloturee'             => 'completed',
     ];
 
     /**
      * Rôles autorisés à déclencher chaque transition (par statut cible).
      *
      * La signature (« signee ») et la décision (« validee_dg », « approuvee »)
-     * relèvent de la Direction Générale ET de l'administrateur général, qui
-     * dispose de toutes les prérogatives du DG. L'assistant du DG n'a aucun
-     * pouvoir décisionnel après transmission — voir advance().
+     * relèvent exclusivement de la Direction Générale. L'administrateur
+     * général et l'assistant du DG partagent les mêmes droits de traitement
+     * administratif (examen, compléments, rejet en triage, signalement) mais
+     * n'ont aucun pouvoir décisionnel après transmission — voir advance().
      */
     public const ROLE_MAP = [
         'en_revue'         => ['admin', 'super_admin', 'assistant_dg', 'dg', 'directeur_general'],
+        'transmise_dg'     => ['admin', 'super_admin', 'assistant_dg', 'dg', 'directeur_general'],
+        'en_cours_traitement' => ['dtl', 'admin', 'super_admin', 'dg', 'directeur_general'],
         'document_attente' => ['admin', 'super_admin', 'assistant_dg', 'dg', 'directeur_general'],
-        'signee'           => ['signataire', 'dg', 'directeur_general', 'admin', 'super_admin'],
-        'scannee'          => ['scanneur', 'dg', 'directeur_general', 'admin', 'super_admin', 'assistant_dg'],
-        'validee_dg'       => ['dg', 'directeur_general', 'admin', 'super_admin'],
-        'approuvee'        => ['dg', 'directeur_general', 'admin', 'super_admin'],
+        'signee'           => ['signataire', 'dg', 'directeur_general'],
+        'scannee'          => ['scanneur', 'dg', 'directeur_general'],
+        'validee_dg'       => ['dg', 'directeur_general'],
+        'approuvee'        => ['dg', 'directeur_general'],
         'rejetee'          => ['dg', 'directeur_general', 'admin', 'super_admin', 'assistant_dg'],
         'cloturee'         => ['admin', 'super_admin', 'assistant_dg', 'dg', 'directeur_general', 'dtl'],
     ];
@@ -75,7 +82,7 @@ class RequestWorkflowService
      * Étapes à partir desquelles le dossier relève de la décision de la
      * Direction : un admin ne peut plus le rejeter en triage.
      */
-    public const DECISION_STAGES = ['signee', 'scannee', 'validee_dg'];
+    public const DECISION_STAGES = ['transmise_dg', 'signee', 'scannee', 'validee_dg'];
 
     /**
      * Transitions directes autorisées depuis un statut donné.
@@ -155,7 +162,7 @@ class RequestWorkflowService
         // Un admin peut rejeter en triage (avant signature) mais ne peut pas
         // annuler la décision ou la signature de la Direction.
         if ($to === 'rejetee'
-            && in_array($actor?->role, ['assistant_dg'], true)
+            && in_array($actor?->role, ['admin', 'super_admin', 'assistant_dg'], true)
             && in_array($from, self::DECISION_STAGES, true)) {
             throw ValidationException::withMessages([
                 'workflow_status' => 'Seule la Direction Générale peut rejeter une demande signée ou en cours de décision.',

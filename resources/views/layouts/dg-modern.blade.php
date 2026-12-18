@@ -740,6 +740,13 @@
                 </div>
 
                 <div class="menu-item">
+                    <a href="{{ route('dg.archives.index') }}" class="menu-link {{ request()->routeIs('dg.archives.*') ? 'active' : '' }}">
+                        <i class="fas fa-archive"></i>
+                        <span>Archives</span>
+                    </a>
+                </div>
+
+                <div class="menu-item">
                     <a href="{{ route('dg.sim.index') }}" class="menu-link {{ request()->routeIs('dg.sim.*') ? 'active' : '' }}">
                         <i class="fas fa-chart-line"></i>
                         <span>SIM</span>

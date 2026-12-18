@@ -222,13 +222,15 @@ class PublicRequest extends Model
     public static function publicStatusLabel(?string $status): string
     {
         return [
-            'soumise' => 'Demande reçue',
-            'en_revue' => 'En cours d’étude',
-            'document_attente' => 'Complément demandé',
-            'signee' => 'Document signé',
-            'scannee' => 'Document enregistré',
-            'validee_dg' => 'Validée par la Direction générale',
-            'approuvee' => 'Approuvée — exécution à organiser',
+            'soumise' => 'Soumise',
+            'en_revue' => 'En examen',
+            'document_attente' => 'En attente de documents',
+            'transmise_dg' => 'Transmise à la Direction générale',
+            'signee' => 'Transmise à la Direction générale',
+            'scannee' => 'Transmise à la Direction générale',
+            'validee_dg' => 'Transmise à la Direction générale',
+            'approuvee' => 'Approuvée',
+            'en_cours_traitement' => 'En cours de traitement',
             'rejetee' => 'Rejetée',
             'cloturee' => 'Clôturée',
         ][$status] ?? 'État à confirmer auprès du CSAR';
@@ -296,12 +298,14 @@ class PublicRequest extends Model
     {
         return match($this->workflow_status) {
             'soumise' => 'Soumise',
-            'en_revue' => 'En revue',
-            'document_attente' => 'Attente document',
+            'en_revue' => 'En examen',
+            'document_attente' => 'En attente de documents',
+            'transmise_dg' => 'Transmise au DG',
             'signee' => 'Signée',
             'scannee' => 'Scannée',
             'validee_dg' => 'Validée DG',
             'approuvee' => 'Approuvée',
+            'en_cours_traitement' => 'En cours de traitement',
             'rejetee' => 'Rejetée',
             'cloturee' => 'Clôturée',
             default => $this->workflow_status,

@@ -40,10 +40,12 @@
                         'soumise' => ['label' => 'Soumise', 'icon' => 'fa-paper-plane', 'color' => 'secondary'],
                         'en_revue' => ['label' => 'En revue', 'icon' => 'fa-eye', 'color' => 'info'],
                         'document_attente' => ['label' => 'Attente doc', 'icon' => 'fa-file-alt', 'color' => 'warning'],
+                        'transmise_dg' => ['label' => 'Transmise DG', 'icon' => 'fa-share-square', 'color' => 'primary'],
                         'signee' => ['label' => 'Signée', 'icon' => 'fa-signature', 'color' => 'primary'],
                         'scannee' => ['label' => 'Scannée', 'icon' => 'fa-file-pdf', 'color' => 'info'],
                         'validee_dg' => ['label' => 'Validée DG', 'icon' => 'fa-stamp', 'color' => 'success'],
                         'approuvee' => ['label' => 'Approuvée', 'icon' => 'fa-check-circle', 'color' => 'success'],
+                        'en_cours_traitement' => ['label' => 'En traitement', 'icon' => 'fa-cogs', 'color' => 'info'],
                         'rejetee' => ['label' => 'Rejetée', 'icon' => 'fa-times-circle', 'color' => 'danger'],
                         'cloturee' => ['label' => 'Clôturée', 'icon' => 'fa-archive', 'color' => 'dark'],
                     ];
@@ -261,10 +263,12 @@
                                 'soumise' => 'Soumise',
                                 'en_revue' => 'En revue',
                                 'document_attente' => 'Attente document',
+                                'transmise_dg' => 'Transmise au DG',
                                 'signee' => 'Signée',
                                 'scannee' => 'Scannée',
                                 'validee_dg' => 'Validée DG',
                                 'approuvee' => 'Approuvée',
+                                'en_cours_traitement' => 'En cours de traitement',
                                 'rejetee' => 'Rejetée',
                                 'cloturee' => 'Clôturée',
                             ];
@@ -293,7 +297,14 @@
                 </form>
             </div>
 
+            @php
+                $wfRole = auth()->user()?->role;
+                $canSignDocs = in_array($wfRole, ['signataire', 'dg', 'directeur_general'], true);
+                $canScanDocs = in_array($wfRole, ['scanneur', 'dg', 'directeur_general'], true);
+                $canDecideDg = in_array($wfRole, ['dg', 'directeur_general'], true);
+            @endphp
             <!-- Upload Document Signé -->
+            @if($canSignDocs)
             <div class="card-modern p-3 mb-2">
                 <h6 class="fw-bold mb-3"><i class="fas fa-signature me-2 text-primary"></i>Document Signé</h6>
                 <form action="{{ route('admin.demandes.signature', $demande->id) }}" method="POST" enctype="multipart/form-data">
@@ -321,11 +332,13 @@
                     </button>
                 </form>
             </div>
+            @endif
         </div>
 
         <!-- Colonne droite : Scan + Validation DG -->
         <div class="col-lg-6">
             <!-- Upload Scan -->
+            @if($canScanDocs)
             <div class="card-modern p-3 mb-2">
                 <h6 class="fw-bold mb-3"><i class="fas fa-file-pdf me-2 text-info"></i>Scan du Document</h6>
                 <form action="{{ route('admin.demandes.scan', $demande->id) }}" method="POST" enctype="multipart/form-data">
@@ -343,8 +356,10 @@
                     </button>
                 </form>
             </div>
+            @endif
 
             <!-- Validation DG -->
+            @if($canDecideDg)
             <div class="card-modern p-3 mb-2 border-primary">
                 <h6 class="fw-bold mb-3"><i class="fas fa-stamp me-2 text-warning"></i>Validation par le DG</h6>
                 <form action="{{ route('admin.demandes.dg-validate', $demande->id) }}" method="POST">
@@ -368,6 +383,7 @@
                     </div>
                 </form>
             </div>
+            @endif
 
             <!-- Documents existants -->
             @if($demande->dg_signature_file || $demande->scan_file)

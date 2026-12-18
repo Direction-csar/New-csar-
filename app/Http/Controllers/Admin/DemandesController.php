@@ -1516,8 +1516,8 @@ Document généré le " . now()->format('d/m/Y à H:i') . "
             $user = auth()->user();
             $role = $user->role ?? 'dg';
 
-            // À signer (attente document)
-            $toSign = PublicRequest::where('workflow_status', 'document_attente')
+            // À signer : dossiers transmis à la Direction (nouveau statut)
+            $toSign = PublicRequest::whereIn('workflow_status', ['transmise_dg', 'document_attente'])
                 ->orderBy('created_at', 'asc')
                 ->limit(50)
                 ->get();
@@ -1539,11 +1539,11 @@ Document généré le " . now()->format('d/m/Y à H:i') . "
             $scanCount = $toScan->count();
             $validateCount = $toValidate->count();
 
-            // Déterminer quels onglets sont visibles selon le rôle
-            // Le DG peut tout faire : signer, scanner et valider
-            $canSign = in_array($role, ['admin', 'super_admin', 'signataire', 'dg', 'directeur_general']);
-            $canScan = in_array($role, ['admin', 'super_admin', 'scanneur', 'dg', 'directeur_general']);
-            $canValidate = in_array($role, ['admin', 'super_admin', 'dg', 'directeur_general']);
+            // Boutons de décision strictement réservés à la chaîne de signature :
+            // jamais pour l'administrateur général ni l'assistant du DG.
+            $canSign = in_array($role, ['signataire', 'dg', 'directeur_general']);
+            $canScan = in_array($role, ['scanneur', 'dg', 'directeur_general']);
+            $canValidate = in_array($role, ['dg', 'directeur_general']);
 
             return view('admin.demandes.dg-dashboard', compact(
                 'toSign', 'toScan', 'toValidate',

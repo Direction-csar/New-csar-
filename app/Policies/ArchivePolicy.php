@@ -34,14 +34,24 @@ class ArchivePolicy
         return null;
     }
 
+    /**
+     * Accès transversal en lecture pour la Direction Générale :
+     * le DG consulte, télécharge et imprime les archives de toutes
+     * les directions, sans pouvoir en créer, modifier ou supprimer.
+     */
+    private function isDg(User $user): bool
+    {
+        return in_array($user->role, ['dg', 'directeur_general', 'signataire'], true);
+    }
+
     public function view(User $user, Archive $archive): bool
     {
-        return $this->inDirection($user, $archive->direction);
+        return $this->isDg($user) || $this->inDirection($user, $archive->direction);
     }
 
     public function viewAny(User $user): bool
     {
-        return $this->inAnyDirection($user) || $user->isAdmin();
+        return $this->isDg($user) || $this->inAnyDirection($user) || $user->isAdmin();
     }
 
     public function create(User $user): bool

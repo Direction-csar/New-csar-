@@ -469,6 +469,12 @@ Route::prefix('dg')->name('dg.')->group(function () {
         Route::post('/demandes/{id}/scan', [App\Http\Controllers\DG\DemandeController::class, 'uploadScan'])->name('demandes.scan');
         Route::get('/demandes/{id}/document/{type}', [App\Http\Controllers\DG\DemandeController::class, 'document'])->name('demandes.document');
 
+        // Archives transversales : lecture seule sur toutes les directions
+        // (recherche globale, filtres, statistiques, historique de consultation)
+        Route::get('/archives', [App\Http\Controllers\DG\ArchiveController::class, 'index'])->name('archives.index');
+        Route::get('/archives/{archive}', [App\Http\Controllers\DG\ArchiveController::class, 'show'])->name('archives.show');
+        Route::get('/archives/{archive}/download', [App\Http\Controllers\DG\ArchiveController::class, 'download'])->name('archives.download');
+
         // Consultation des entrepôts (lecture seule)
         Route::get('/warehouses', [App\Http\Controllers\DG\WarehouseController::class, 'index'])->name('warehouses.index');
         Route::get('/warehouses/{id}', [App\Http\Controllers\DG\WarehouseController::class, 'show'])->name('warehouses.show');

@@ -70,6 +70,16 @@ class DemandeController extends Controller
         $demande->update(['dtl_instructions' => $request->instructions]);
         $demande->logWorkflowAction('Instruction DTL', $request->instructions, Auth::id());
 
+        // Le dossier passe en cours de traitement des que le DTL l'instruit
+        if ($demande->workflow_status === 'approuvee') {
+            try {
+                app(\App\Services\RequestWorkflowService::class)
+                    ->advance($demande, 'en_cours_traitement', 'Prise en charge par le DTL', Auth::user());
+            } catch (\Throwable $e) {
+                // non bloquant : l'instruction est deja enregistree
+            }
+        }
+
         return redirect()->back()->with('success', 'Instruction enregistrée sur le dossier.');
     }
 

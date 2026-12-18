@@ -43,7 +43,7 @@ class PublicRequestTrackingTest extends TestCase
         $this->get('/suivi?code='.$dossier->tracking_code)
             ->assertOk()
             ->assertSee($dossier->tracking_code)
-            ->assertSee('En cours d’étude')
+            ->assertSee('En examen')
             ->assertSee('Fictif Audit')
             ->assertSee('Objet fictif');
     }

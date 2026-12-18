@@ -83,6 +83,10 @@ class RequestWorkflowServiceTest extends TestCase
 
         $demande = $svc->advance($demande, 'document_attente', 'Dossier prêt pour signature', $admin, 'Merci de compléter les pièces.');
 
+        // dossier complet : l'admin le transmet à la Direction Générale
+        $demande = $svc->advance($demande, 'transmise_dg', 'Dossier complet, transmis au DG', $admin);
+        $this->assertSame('transmise_dg', $demande->workflow_status);
+
         // signee exige le fichier de signature, posé par le signataire/DG
         $demande->update(['dg_signature_file' => 'demandes/signatures/doc.pdf']);
         $demande = $svc->advance($demande, 'signee', 'Signée par la Directrice', $signataire);
@@ -115,7 +119,7 @@ class RequestWorkflowServiceTest extends TestCase
     /** @test signee sans fichier de signature est refusé */
     public function test_signee_requires_signature_file(): void
     {
-        $demande = $this->makeRequest('document_attente');
+        $demande = $this->makeRequest('transmise_dg');
         $dg = $this->makeUser('dg');
 
         $this->expectException(ValidationException::class);
@@ -152,25 +156,25 @@ class RequestWorkflowServiceTest extends TestCase
         $this->service()->advance($demande, 'en_revue', null, $inspecteur);
     }
 
-    /** @test L'admin dispose des prérogatives du DG : il peut valider/approuver */
-    public function test_admin_can_validate_like_dg(): void
+    /** @test L'admin n'a aucun pouvoir décisionnel : validation réservée au DG */
+    public function test_admin_cannot_validate(): void
     {
         $demande = $this->makeRequest('scannee');
         $admin = $this->makeUser('admin');
 
-        $demande = $this->service()->dgValidate($demande, true, 'Validation admin', $admin);
-        $this->assertSame('approuvee', $demande->workflow_status);
+        $this->expectException(ValidationException::class);
+        $this->service()->dgValidate($demande, true, 'Validation admin', $admin);
     }
 
-    /** @test L'admin peut marquer la demande comme signée (prérogatives DG) */
-    public function test_admin_can_sign(): void
+    /** @test L'admin ne peut pas marquer la demande comme signée : signature réservée à la Direction */
+    public function test_admin_cannot_sign(): void
     {
-        $demande = $this->makeRequest('document_attente');
+        $demande = $this->makeRequest('transmise_dg');
         $demande->update(['dg_signature_file' => 'demandes/signatures/doc.pdf']);
         $admin = $this->makeUser('admin');
 
-        $demande = $this->service()->advance($demande, 'signee', 'Signature admin', $admin);
-        $this->assertSame('signee', $demande->workflow_status);
+        $this->expectException(ValidationException::class);
+        $this->service()->advance($demande, 'signee', 'Signature admin', $admin);
     }
 
     /** @test L'admin peut rejeter en triage (avant signature) avec motif */
