@@ -24,8 +24,8 @@ class RequestWorkflowService
         'soumise'              => ['en_revue', 'document_attente', 'rejetee'],
         'en_revue'             => ['document_attente', 'transmise_dg', 'rejetee'],
         'document_attente'     => ['en_revue', 'transmise_dg', 'rejetee'],
-        'transmise_dg'         => ['signee', 'document_attente', 'rejetee'],
-        'signee'               => ['scannee', 'document_attente', 'rejetee'],
+        'transmise_dg'         => ['signee', 'validee_dg', 'document_attente', 'rejetee'],
+        'signee'               => ['scannee', 'validee_dg', 'document_attente', 'rejetee'],
         'scannee'              => ['validee_dg', 'rejetee'],
         'validee_dg'           => ['approuvee', 'rejetee'],
         'approuvee'            => ['en_cours_traitement', 'cloturee'],
@@ -246,7 +246,20 @@ class RequestWorkflowService
     private function applyDgDecision(PublicRequest $demande, bool $approved, ?string $comment, ?User $actor, ?string $publicComment): PublicRequest
     {
         if ($approved) {
-            $demande = $this->advance($demande, 'validee_dg', $comment ?: 'Validée par la Direction Générale', $actor);
+            // Le DG décide directement depuis la transmission : le service
+            // traverse automatiquement les étapes intermédiaires (signée,
+            // scannée) sans exiger le dépôt manuel de pièces.
+            $path = $this->findPath($demande->workflow_status, 'validee_dg');
+            if ($path === null) {
+                throw ValidationException::withMessages([
+                    'workflow_status' => 'Ce dossier ne peut plus être validé (statut actuel : ' . ($demande->workflow_status ?? 'inconnu') . ').',
+                ]);
+            }
+            foreach ($path as $step) {
+                $demande = $this->advance($demande, $step, $step === 'validee_dg'
+                    ? ($comment ?: 'Validée par la Direction Générale')
+                    : null, $actor);
+            }
             $demande->update([
                 'dg_approved_by' => $actor?->id,
                 'dg_approved_at' => now(),

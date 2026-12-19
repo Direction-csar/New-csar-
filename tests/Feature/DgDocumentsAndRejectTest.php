@@ -213,6 +213,33 @@ class DgDocumentsAndRejectTest extends TestCase
         $this->assertSame('en_revue', $demande->fresh()->workflow_status);
     }
 
+    public function test_dg_can_approve_directly_from_transmise_dg_without_sign_and_scan(): void
+    {
+        // Circuit simplifié : le DG approuve directement depuis la transmission,
+        // sans dépôt préalable de signature ni de scan.
+        $dg = $this->makeUser('dg');
+        $demande = $this->makeRequest('transmise_dg');
+
+        $this->actingAs($dg, 'dg')
+            ->put(route('dg.demandes.update', $demande->id), ['statut' => 'approuvee']);
+
+        $this->assertSame('approuvee', $demande->fresh()->workflow_status);
+    }
+
+    public function test_dg_can_reject_directly_from_transmise_dg(): void
+    {
+        $dg = $this->makeUser('dg');
+        $demande = $this->makeRequest('transmise_dg');
+
+        $this->actingAs($dg, 'dg')
+            ->put(route('dg.demandes.update', $demande->id), [
+                'statut' => 'rejetee',
+                'public_comment' => 'Dossier irrecevable : pieces manquantes',
+            ]);
+
+        $this->assertSame('rejetee', $demande->fresh()->workflow_status);
+    }
+
     public function test_reject_requires_a_reason_on_server(): void
     {
         $dg = $this->makeUser('dg');

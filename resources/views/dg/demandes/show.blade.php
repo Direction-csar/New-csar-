@@ -28,7 +28,7 @@
                             <i class="fas fa-file-circle-plus me-1"></i>Demander des compléments
                         </button>
                         @endif
-                        @if($demande->workflow_status === 'scannee')
+                        @if(in_array($demande->workflow_status, ['transmise_dg', 'signee', 'scannee', 'validee_dg'], true))
                         <button class="btn btn-success-modern btn-modern btn-sm" onclick="approveRequest({{ $demande->id }})">
                             <i class="fas fa-check me-1"></i>Approuver
                         </button>
@@ -205,86 +205,6 @@
                     <label class="form-label fw-bold">Commentaire Admin</label>
                     <div class="p-2 bg-light rounded" style="min-height: 80px;">
                         <i class="fas fa-comment me-2"></i>{{ $demande->admin_comment }}
-                    </div>
-                </div>
-                @endif
-            </div>
-        </div>
-    </div>
-
-    <!-- Documents : signature et scan -->
-    <div class="row">
-        <div class="col-12 mb-3">
-            <div class="card-modern p-3">
-                <h6 class="mb-3 fw-bold">
-                    <i class="fas fa-file-signature me-2 text-primary"></i>
-                    Documents
-                </h6>
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <div class="p-2 bg-light rounded mb-2 d-flex justify-content-between align-items-center">
-                            <span>
-                                <strong>Document signé :</strong>
-                                @if($demande->dg_signature_file)
-                                    <span class="badge bg-success ms-1">Déposé</span>
-                                @else
-                                    <span class="badge bg-secondary ms-1">Non déposé</span>
-                                @endif
-                            </span>
-                            @if($demande->dg_signature_file)
-                                <a href="{{ route('dg.demandes.document', [$demande->id, 'signature']) }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">
-                                    <i class="fas fa-file-pdf me-1"></i>Consulter
-                                </a>
-                            @endif
-                        </div>
-                        @if(!in_array($demande->workflow_status, ['signee', 'scannee', 'validee_dg', 'approuvee', 'rejetee', 'cloturee'], true))
-                        <form method="POST" action="{{ route('dg.demandes.signature', $demande->id) }}" enctype="multipart/form-data" class="doc-form">
-                            @csrf
-                            <label for="signature_file" class="form-label fw-bold">Déposer le document signé</label>
-                            <input type="file" id="signature_file" name="signature_file" class="form-control mb-2" accept=".pdf,.png,.jpg,.jpeg" required>
-                            <button type="submit" class="btn btn-primary-modern btn-modern btn-sm">
-                                <span class="spinner-border spinner-border-sm d-none me-1" role="status" aria-hidden="true"></span>
-                                Enregistrer la signature
-                            </button>
-                        </form>
-                        @endif
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="p-2 bg-light rounded mb-2 d-flex justify-content-between align-items-center">
-                            <span>
-                                <strong>Scan :</strong>
-                                @if($demande->scan_file)
-                                    <span class="badge bg-success ms-1">Déposé</span>
-                                @else
-                                    <span class="badge bg-secondary ms-1">Non déposé</span>
-                                @endif
-                            </span>
-                            @if($demande->scan_file)
-                                <a href="{{ route('dg.demandes.document', [$demande->id, 'scan']) }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">
-                                    <i class="fas fa-file-pdf me-1"></i>Consulter
-                                </a>
-                            @endif
-                        </div>
-                        @if($demande->workflow_status === 'signee')
-                        <form method="POST" action="{{ route('dg.demandes.scan', $demande->id) }}" enctype="multipart/form-data" class="doc-form">
-                            @csrf
-                            <label for="scan_file" class="form-label fw-bold">Déposer le scan</label>
-                            <input type="file" id="scan_file" name="scan_file" class="form-control mb-2" accept=".pdf,.png,.jpg,.jpeg" required>
-                            <button type="submit" class="btn btn-primary-modern btn-modern btn-sm">
-                                <span class="spinner-border spinner-border-sm d-none me-1" role="status" aria-hidden="true"></span>
-                                Enregistrer le scan
-                            </button>
-                        </form>
-                        @endif
-                    </div>
-                </div>
-
-                @if($demande->document_notes)
-                <div class="mt-3">
-                    <label class="form-label fw-bold">Notes sur les pièces</label>
-                    <div class="p-2 bg-light rounded">
-                        <i class="fas fa-sticky-note me-2"></i>{{ $demande->document_notes }}
                     </div>
                 </div>
                 @endif
