@@ -87,3 +87,4 @@ distribution-app/.dart_tool/
 /_demo_out.txt
 /database/.env.recette-backup
 /storage/app/audit-stock-*.json
+public/archives/
