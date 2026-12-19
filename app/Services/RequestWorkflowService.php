@@ -230,8 +230,58 @@ class RequestWorkflowService
             }
 
             RequestNotificationService::prepare($demande, $eventId, $from, $to);
+            $this->notifyPortals($demande, $to);
             return $demande->fresh();
         });
+    }
+
+    /**
+     * Notifications internes (cloche des portails) selon l'étape atteinte :
+     * - transmise_dg : tous les comptes DG sont alertés qu'un dossier attend leur décision
+     * - approuvee    : tous les comptes DTL sont alertés qu'un dossier est à traiter
+     */
+    private function notifyPortals(PublicRequest $demande, string $to): void
+    {
+        try {
+            $targets = match ($to) {
+                'transmise_dg' => [
+                    'roles' => ['dg', 'directeur_general'],
+                    'title' => 'Dossier à examiner',
+                    'message' => "Le dossier {$demande->tracking_code} ({$demande->full_name}) a été transmis à la Direction générale et attend votre décision.",
+                    'url' => route('dg.demandes.show', $demande->id),
+                    'icon' => 'fa-inbox',
+                ],
+                'approuvee' => [
+                    'roles' => ['dtl'],
+                    'title' => 'Dossier approuvé à traiter',
+                    'message' => "Le dossier {$demande->tracking_code} ({$demande->full_name}) a été approuvé par la Direction générale. Émettez le ticket de retrait.",
+                    'url' => route('dtl.demandes.show', $demande->id),
+                    'icon' => 'fa-check-circle',
+                ],
+                default => null,
+            };
+
+            if (!$targets) {
+                return;
+            }
+
+            $users = User::whereIn('role', $targets['roles'])->where('is_active', true)->get();
+            foreach ($users as $user) {
+                \App\Models\Notification::create([
+                    'type' => 'workflow_demande',
+                    'title' => $targets['title'],
+                    'message' => $targets['message'],
+                    'icon' => $targets['icon'],
+                    'user_id' => $user->id,
+                    'action_url' => $targets['url'],
+                    'read' => false,
+                    'data' => ['public_request_id' => $demande->id, 'tracking_code' => $demande->tracking_code],
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Les notifications ne doivent jamais bloquer le workflow
+            \Illuminate\Support\Facades\Log::warning('workflow portal notification failed: ' . $e->getMessage());
+        }
     }
 
     /**
