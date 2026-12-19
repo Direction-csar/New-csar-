@@ -508,7 +508,7 @@ document.getElementById('complementForm').addEventListener('submit', function (e
     .then(response => response.json().catch(() => ({})).then(data => ({ ok: response.ok, data })))
     .then(({ ok, data }) => {
         if (ok && data.success) { location.reload(); return; }
-        serverError.textContent = data.message || 'La demande de compléments n'a pas pu être enregistrée.';
+        serverError.textContent = data.message || "La demande de compléments n'a pas pu être enregistrée.";
         serverError.classList.remove('d-none');
     })
     .catch(() => {
@@ -623,7 +623,7 @@ cancelForm.addEventListener('submit', function (event) {
             location.reload();
             return;
         }
-        cancelServerError.textContent = data.message || 'L'annulation n'a pas pu être enregistrée.';
+        cancelServerError.textContent = data.message || "L'annulation n'a pas pu être enregistrée.";
         cancelServerError.classList.remove('d-none');
         setCancelBusy(false);
     })
