@@ -237,6 +237,7 @@ class PublicRequest extends Model
             'approuvee' => 'Approuvée',
             'en_cours_traitement' => 'En cours de traitement',
             'rejetee' => 'Rejetée',
+            'annulee' => 'Annulée',
             'cloturee' => 'Clôturée',
         ][$status] ?? 'État à confirmer auprès du CSAR';
     }
@@ -324,6 +325,7 @@ class PublicRequest extends Model
             'approuvee' => 'Approuvée',
             'en_cours_traitement' => 'En cours de traitement',
             'rejetee' => 'Rejetée',
+            'annulee' => 'Annulée',
             'cloturee' => 'Clôturée',
             default => $this->workflow_status,
         };
@@ -340,6 +342,7 @@ class PublicRequest extends Model
             'validee_dg' => 'success',
             'approuvee' => 'success',
             'rejetee' => 'danger',
+            'annulee' => 'secondary',
             'cloturee' => 'dark',
             default => 'light',
         };

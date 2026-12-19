@@ -937,6 +937,26 @@ class DistributionController extends Controller
                     . ($location ? ' (' . $location . ')' : ''),
                 $userId
             );
+            // Notification interne : DTL + administration informés de la remise
+            $demande = $ticket->publicRequest;
+            if ($demande) {
+                $users = \App\Models\User::whereIn('role', ['dtl', 'admin', 'super_admin', 'assistant_dg'])
+                    ->where('is_active', true)->get();
+                foreach ($users as $u) {
+                    \App\Models\Notification::create([
+                        'type' => 'workflow_demande',
+                        'title' => 'Kit remis au bénéficiaire',
+                        'message' => "Le kit du dossier {$demande->tracking_code} ({$demande->full_name}) a été remis — ticket {$ticket->ticket_code}" . ($location ? " — {$location}" : '') . '.',
+                        'icon' => 'fa-box-open',
+                        'user_id' => $u->id,
+                        'action_url' => $u->role === 'dtl'
+                            ? route('dtl.demandes.show', $demande->id)
+                            : route('admin.demandes.show', $demande->id),
+                        'read' => false,
+                        'data' => ['public_request_id' => $demande->id, 'ticket_code' => $ticket->ticket_code],
+                    ]);
+                }
+            }
         } catch (\Throwable $e) {
             // non bloquant : la remise est déjà enregistrée
         }

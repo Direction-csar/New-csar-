@@ -24,13 +24,14 @@ class RequestWorkflowService
         'soumise'              => ['en_revue', 'document_attente', 'rejetee'],
         'en_revue'             => ['document_attente', 'transmise_dg', 'rejetee'],
         'document_attente'     => ['en_revue', 'transmise_dg', 'rejetee'],
-        'transmise_dg'         => ['signee', 'validee_dg', 'document_attente', 'rejetee'],
-        'signee'               => ['scannee', 'validee_dg', 'document_attente', 'rejetee'],
-        'scannee'              => ['validee_dg', 'rejetee'],
-        'validee_dg'           => ['approuvee', 'rejetee'],
+        'transmise_dg'         => ['signee', 'validee_dg', 'document_attente', 'rejetee', 'annulee'],
+        'signee'               => ['scannee', 'validee_dg', 'document_attente', 'rejetee', 'annulee'],
+        'scannee'              => ['validee_dg', 'rejetee', 'annulee'],
+        'validee_dg'           => ['approuvee', 'rejetee', 'annulee'],
         'approuvee'            => ['en_cours_traitement', 'cloturee'],
         'en_cours_traitement'  => ['cloturee'],
         'rejetee'              => [],
+        'annulee'              => [],
         'cloturee'             => [],
     ];
 
@@ -48,6 +49,7 @@ class RequestWorkflowService
         'approuvee'            => 'approved',
         'en_cours_traitement'  => 'approved',
         'rejetee'              => 'rejected',
+        'annulee'              => 'cancelled',
         'cloturee'             => 'completed',
     ];
 
@@ -70,13 +72,14 @@ class RequestWorkflowService
         'validee_dg'       => ['dg', 'directeur_general'],
         'approuvee'        => ['dg', 'directeur_general'],
         'rejetee'          => ['dg', 'directeur_general', 'admin', 'super_admin', 'assistant_dg'],
+        'annulee'          => ['dg', 'directeur_general'],
         'cloturee'         => ['admin', 'super_admin', 'assistant_dg', 'dg', 'directeur_general', 'dtl'],
     ];
 
     /**
      * Statuts cibles exigeant systématiquement un commentaire/motif.
      */
-    public const COMMENT_REQUIRED = ['rejetee', 'document_attente'];
+    public const COMMENT_REQUIRED = ['rejetee', 'document_attente', 'annulee'];
 
     /**
      * Étapes à partir desquelles le dossier relève de la décision de la

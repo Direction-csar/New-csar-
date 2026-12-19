@@ -13,6 +13,9 @@
                     </div>
                     <table class="table table-sm small mb-2">
                         <tr><td class="text-muted" style="width:140px">Lieu de retrait</td><td><b>{{ $ticket->pickupLabel() }}</b></td></tr>
+                        @if($ticket->pickup_date)
+                            <tr><td class="text-muted">Date de retrait</td><td><b>{{ $ticket->pickup_date->format('d/m/Y') }}</b></td></tr>
+                        @endif
                         @if($ticket->pickup_instructions)
                             <tr><td class="text-muted">Instructions</td><td>{{ $ticket->pickup_instructions }}</td></tr>
                         @endif
@@ -47,6 +50,10 @@
                         <div class="mb-2">
                             <label class="form-label small fw-bold">Ou lieu de retrait libre</label>
                             <input type="text" name="pickup_location" class="form-control form-control-sm" placeholder="Ex. Sous-préfecture de Mbour, mairie de...">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Date de retrait prévue</label>
+                            <input type="date" name="pickup_date" class="form-control form-control-sm" min="{{ now()->toDateString() }}">
                         </div>
                         <div class="mb-2">
                             <label class="form-label small fw-bold">Composition du kit <span class="text-danger">*</span></label>

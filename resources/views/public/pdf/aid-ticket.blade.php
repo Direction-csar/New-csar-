@@ -142,6 +142,12 @@
             <td class="lbl">SITE</td>
             <td class="val">{{ $ticket->pickupLabel() }}</td>
         </tr>
+        @if($ticket->pickup_date)
+        <tr>
+            <td class="lbl">DATE DE RETRAIT</td>
+            <td class="val">{{ $ticket->pickup_date->format('d/m/Y') }}</td>
+        </tr>
+        @endif
         <tr>
             <td class="lbl">RÉF. DOSSIER</td>
             <td class="val">{{ $demande->tracking_code }}</td>

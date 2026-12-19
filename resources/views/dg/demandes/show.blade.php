@@ -35,6 +35,9 @@
                         <button class="btn btn-danger-modern btn-modern btn-sm" onclick="rejectRequest({{ $demande->id }})">
                             <i class="fas fa-times me-1"></i>Rejeter
                         </button>
+                        <button class="btn btn-outline-secondary btn-modern btn-sm" onclick="cancelRequest({{ $demande->id }})">
+                            <i class="fas fa-ban me-1"></i>Annuler la procédure
+                        </button>
                         @endif
                     </div>
                 </div>
@@ -329,6 +332,37 @@
         </div>
     </div>
 </div>
+<!-- Modale d'annulation de la procédure -->
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="cancelForm" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title" id="cancelModalLabel">Annuler la procédure</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning py-2">
+                        <i class="fas fa-info-circle me-1"></i>
+                        L'annulation met fin à la procédure pour un motif administratif. Elle est distincte du rejet : aucun ticket de distribution ne pourra être émis.
+                    </div>
+                    <label for="cancelReason" class="form-label fw-bold">Motif de l'annulation <span class="text-danger">*</span></label>
+                    <textarea id="cancelReason" class="form-control" rows="4" maxlength="1000" required aria-describedby="cancelReasonHelp"></textarea>
+                    <div id="cancelReasonHelp" class="form-text">Minimum 10 caractères. Le motif est enregistré et visible dans le suivi du demandeur.</div>
+                    <div class="invalid-feedback" id="cancelReasonError">Le motif est obligatoire (10 caractères minimum).</div>
+                    <div id="cancelServerError" class="alert alert-danger mt-3 d-none" role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fermer</button>
+                    <button type="submit" class="btn btn-secondary" id="cancelSubmit">
+                        <span class="spinner-border spinner-border-sm d-none me-1" role="status" aria-hidden="true" id="cancelSpinner"></span>
+                        Confirmer l'annulation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 <!-- Modale d'approbation -->
 <div class="modal fade" id="approveModal" tabindex="-1" aria-labelledby="approveModalLabel" aria-hidden="true">
     <div class="modal-dialog">
@@ -531,6 +565,72 @@ rejectForm.addEventListener('submit', function (event) {
         rejectServerError.textContent = 'Erreur de connexion. Veuillez réessayer.';
         rejectServerError.classList.remove('d-none');
         setRejectBusy(false);
+    });
+});
+
+const cancelModalEl = document.getElementById('cancelModal');
+const cancelModal = bootstrap.Modal.getOrCreateInstance(cancelModalEl);
+const cancelForm = document.getElementById('cancelForm');
+const cancelReason = document.getElementById('cancelReason');
+const cancelSubmit = document.getElementById('cancelSubmit');
+const cancelSpinner = document.getElementById('cancelSpinner');
+const cancelServerError = document.getElementById('cancelServerError');
+let cancelTargetId = null;
+let cancelSubmitting = false;
+
+function setCancelBusy(busy) {
+    cancelSubmitting = busy;
+    cancelSubmit.disabled = busy;
+    cancelReason.disabled = busy;
+    cancelSpinner.classList.toggle('d-none', !busy);
+}
+
+function cancelRequest(id) {
+    cancelTargetId = id;
+    cancelReason.value = '';
+    cancelReason.classList.remove('is-invalid');
+    cancelServerError.classList.add('d-none');
+    cancelModal.show();
+}
+
+cancelForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (cancelSubmitting) return;
+
+    const reason = cancelReason.value.trim();
+    if (reason.length < MIN_REJECT_LENGTH) {
+        cancelReason.classList.add('is-invalid');
+        cancelReason.focus();
+        return;
+    }
+    cancelReason.classList.remove('is-invalid');
+    cancelServerError.classList.add('d-none');
+    setCancelBusy(true);
+
+    fetch(`/dg/demandes/${cancelTargetId}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify({ statut: 'annulee', public_comment: reason })
+    })
+    .then(response => response.json().catch(() => ({})).then(data => ({ ok: response.ok, data })))
+    .then(({ ok, data }) => {
+        if (ok && data.success) {
+            location.reload();
+            return;
+        }
+        cancelServerError.textContent = data.message || 'L'annulation n'a pas pu être enregistrée.';
+        cancelServerError.classList.remove('d-none');
+        setCancelBusy(false);
+    })
+    .catch(() => {
+        cancelServerError.textContent = 'Erreur de connexion. Veuillez réessayer.';
+        cancelServerError.classList.remove('d-none');
+        setCancelBusy(false);
     });
 });
 

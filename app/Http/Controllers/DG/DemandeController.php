@@ -122,9 +122,9 @@ class DemandeController extends Controller
             $demande = PublicRequest::findOrFail($id);
 
             $request->validate([
-                "statut" => "required|in:en_attente,en_cours,approuvee,rejetee,terminee",
+                "statut" => "required|in:en_attente,en_cours,approuvee,rejetee,annulee,terminee",
                 "commentaire_admin" => 'nullable|string|max:1000',
-                "public_comment" => $request->input('statut') === 'rejetee'
+                "public_comment" => in_array($request->input('statut'), ['rejetee', 'annulee'], true)
                     ? 'required|string|min:10|max:1000'
                     : 'nullable|string|max:1000',
             ]);
@@ -141,6 +141,9 @@ class DemandeController extends Controller
                     break;
                 case 'rejetee':
                     $demande = $service->dgValidate($demande, false, $comment, $actor, $request->input('public_comment'));
+                    break;
+                case 'annulee':
+                    $demande = $service->advance($demande, 'annulee', $comment, $actor, $request->input('public_comment'));
                     break;
                 case 'document_attente':
                     $demande = $service->advance($demande, 'document_attente', $comment, $actor, $request->input('public_comment'));

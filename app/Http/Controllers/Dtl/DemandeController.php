@@ -214,6 +214,7 @@ class DemandeController extends Controller
         $request->validate([
             'warehouse_id' => 'nullable|exists:warehouses,id',
             'pickup_location' => 'nullable|string|max:255',
+            'pickup_date' => 'nullable|date|after_or_equal:today',
             'pickup_instructions' => 'nullable|string|max:2000',
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'nullable|exists:products,id',
@@ -240,6 +241,7 @@ class DemandeController extends Controller
                 'public_request_id' => $demande->id,
                 'warehouse_id' => $request->warehouse_id,
                 'pickup_location' => $request->pickup_location,
+                'pickup_date' => $request->pickup_date,
                 'pickup_instructions' => $request->pickup_instructions,
                 'issued_by' => Auth::id(),
                 'issued_at' => now(),
@@ -256,6 +258,21 @@ class DemandeController extends Controller
 
             return $ticket;
         });
+
+        // Notification du demandeur : son ticket est disponible dans le suivi
+        try {
+            if (filter_var($demande->email, FILTER_VALIDATE_EMAIL)) {
+                \Illuminate\Support\Facades\Mail::send('emails.ticket-available', [
+                    'demande' => $demande,
+                    'ticket' => $ticket,
+                ], function ($message) use ($demande) {
+                    $message->to($demande->email, $demande->full_name)
+                        ->subject('Votre ticket de retrait est disponible - ' . $demande->tracking_code);
+                });
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('ticket email failed: ' . $e->getMessage());
+        }
 
         $demande->logWorkflowAction(
             'Ticket de retrait émis',

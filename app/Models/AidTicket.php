@@ -15,12 +15,13 @@ class AidTicket extends Model
 
     protected $fillable = [
         'public_request_id', 'ticket_code', 'qr_token', 'status',
-        'warehouse_id', 'pickup_location', 'pickup_instructions',
+        'warehouse_id', 'pickup_location', 'pickup_date', 'pickup_instructions',
         'issued_by', 'issued_at', 'collected_at', 'collected_by', 'scan_location',
     ];
 
     protected $casts = [
         'issued_at' => 'datetime',
+        'pickup_date' => 'date',
         'collected_at' => 'datetime',
     ];
 
