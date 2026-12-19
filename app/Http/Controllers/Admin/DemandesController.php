@@ -82,7 +82,9 @@ class DemandesController extends Controller
                 return redirect()->route('admin.demandes.index')
                     ->with('error', 'Demande non trouvée.');
             }
-            return view('admin.demandes.show', compact('demande'));
+            $allowedTransitions = app(\App\Services\RequestWorkflowService::class)
+                ->allowedTransitionsFor($demande->workflow_status, auth()->user());
+            return view('admin.demandes.show', compact('demande', 'allowedTransitions'));
         } catch (\Exception $e) {
             Log::error('Erreur lors de l\'affichage de la demande: ' . $e->getMessage());
             return redirect()->route('admin.demandes.index')
@@ -1166,7 +1168,7 @@ Document généré le " . now()->format('d/m/Y à H:i') . "
     public function advanceWorkflow(Request $request, $id)
     {
         $request->validate([
-            'workflow_status' => 'required|string|in:soumise,en_revue,document_attente,signee,scannee,validee_dg,approuvee,rejetee,cloturee',
+            'workflow_status' => 'required|string|in:soumise,en_revue,document_attente,transmise_dg,signee,scannee,validee_dg,approuvee,en_cours_traitement,rejetee,cloturee',
             'comment' => 'nullable|string|max:2000',
             'public_comment' => 'required_if:workflow_status,rejetee,document_attente|nullable|string|max:2000',
         ]);

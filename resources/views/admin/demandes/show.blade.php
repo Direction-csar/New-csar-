@@ -31,6 +31,26 @@
                             </button>
                         </form>
                         @endif
+                        @php $transitions = $allowedTransitions ?? []; @endphp
+                        @if(in_array('en_revue', $transitions, true))
+                        <form method="POST" action="{{ route('admin.demandes.workflow', $demande->id) }}" class="d-inline">
+                            @csrf
+                            <input type="hidden" name="workflow_status" value="en_revue">
+                            <button type="submit" class="btn btn-info btn-sm text-white">
+                                <i class="fas fa-eye me-1"></i>Passer en examen
+                            </button>
+                        </form>
+                        @endif
+                        @if(in_array('transmise_dg', $transitions, true))
+                        <form method="POST" action="{{ route('admin.demandes.workflow', $demande->id) }}" class="d-inline"
+                              onsubmit="return confirm('Transmettre ce dossier au Directeur général pour décision ?')">
+                            @csrf
+                            <input type="hidden" name="workflow_status" value="transmise_dg">
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <i class="fas fa-share-square me-1"></i>Transmettre au DG
+                            </button>
+                        </form>
+                        @endif
                         <a href="{{ route('admin.demandes.edit', $demande->id) }}" class="btn btn-warning btn-sm">
                             <i class="fas fa-edit me-1"></i>Traiter
                         </a>
