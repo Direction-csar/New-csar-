@@ -191,10 +191,11 @@ class PublicRequest extends Model
                 'user_id' => $userId ?? auth()->id(),
                 'timestamp' => now()->toIso8601String(),
             ], $details);
-            $query = self::whereKey($this->id)->where('workflow_history', $locked->getRawOriginal('workflow_history'));
-            if (!$query->update(['workflow_history' => json_encode($history, JSON_UNESCAPED_UNICODE)])) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['workflow_status' => 'Le dossier a changé. Rechargez-le.']);
-            }
+            // lockForUpdate verrouille la ligne pendant la transaction : la
+            // mise à jour par id suffit. La comparaison SQL sur la colonne
+            // JSON était fragile sous MySQL (normalisation JSON / NULL) et
+            // bloquait toutes les transitions en production.
+            self::whereKey($this->id)->update(['workflow_history' => json_encode($history, JSON_UNESCAPED_UNICODE)]);
             $this->refresh();
         });
     }

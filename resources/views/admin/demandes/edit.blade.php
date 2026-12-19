@@ -192,14 +192,114 @@
     </div>
 
     <div class="row mb-2">
-        <!-- Colonne gauche : Workflow & Traitement -->
-        <div class="col-lg-6">
-            <!-- Formulaire de traitement classique -->
+        <div class="col-lg-8 mx-auto">
+            <!-- Actions de traitement : circuit simple -->
             <div class="card-modern p-3 mb-2">
-                <h6 class="fw-bold mb-3"><i class="fas fa-cogs me-2 text-primary"></i>Traitement de la Demande</h6>
+                <h6 class="fw-bold mb-3"><i class="fas fa-bolt me-2 text-primary"></i>Actions de traitement</h6>
+
+                @php
+                    $wf = $demande->workflow_status ?? 'soumise';
+                    $transitions = $allowedTransitions ?? [];
+                    $isFinal = in_array($wf, ['approuvee', 'rejetee', 'annulee', 'cloturee', 'en_cours_traitement'], true);
+                    $isAtDg = in_array($wf, ['transmise_dg', 'signee', 'scannee', 'validee_dg'], true);
+                @endphp
+
+                @if($isFinal)
+                    <div class="alert alert-secondary small mb-0">
+                        <i class="fas fa-lock me-1"></i>
+                        Ce dossier est au statut <b>{{ $demande->workflow_status_label }}</b> — le traitement administratif est terminé.
+                    </div>
+                @elseif($isAtDg)
+                    <div class="alert alert-info small mb-0">
+                        <i class="fas fa-user-tie me-1"></i>
+                        Ce dossier est <b>entre les mains du Directeur général</b>. C'est lui qui décide désormais (approbation, rejet ou annulation) depuis son portail.
+                    </div>
+                @else
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @if(in_array('en_revue', $transitions, true))
+                        <form method="POST" action="{{ route('admin.demandes.workflow', $demande->id) }}" class="d-inline">
+                            @csrf
+                            <input type="hidden" name="workflow_status" value="en_revue">
+                            <button type="submit" class="btn btn-info text-white">
+                                <i class="fas fa-eye me-1"></i>Passer en examen
+                            </button>
+                        </form>
+                        @endif
+
+                        @if(in_array('transmise_dg', $transitions, true))
+                        <form method="POST" action="{{ route('admin.demandes.workflow', $demande->id) }}" class="d-inline"
+                              onsubmit="return confirm('Transmettre ce dossier au Directeur général pour décision ?')">
+                            @csrf
+                            <input type="hidden" name="workflow_status" value="transmise_dg">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-share-square me-1"></i>Transmettre au DG
+                            </button>
+                        </form>
+                        @endif
+
+                        @if(in_array('document_attente', $transitions, true))
+                        <button type="button" class="btn btn-warning" onclick="toggleActionPanel('panelComplement')">
+                            <i class="fas fa-file-circle-plus me-1"></i>Demander des compléments
+                        </button>
+                        @endif
+
+                        @if(in_array('rejetee', $transitions, true))
+                        <button type="button" class="btn btn-danger" onclick="toggleActionPanel('panelRejet')">
+                            <i class="fas fa-times me-1"></i>Rejeter la demande
+                        </button>
+                        @endif
+                    </div>
+
+                    @if(in_array('document_attente', $transitions, true))
+                    <div id="panelComplement" class="border rounded p-3 mb-2 bg-warning-subtle" style="display:none">
+                        <form method="POST" action="{{ route('admin.demandes.workflow', $demande->id) }}">
+                            @csrf
+                            <input type="hidden" name="workflow_status" value="document_attente">
+                            <label class="form-label small fw-bold">Pièces ou informations demandées au demandeur <span class="text-danger">*</span></label>
+                            <textarea name="public_comment" class="form-control form-control-sm" rows="2" minlength="10" maxlength="2000" required
+                                placeholder="Ex. Merci de fournir une copie de votre CNI et un justificatif de domicile."></textarea>
+                            <small class="text-muted d-block mb-2">Visible par le demandeur dans son suivi.</small>
+                            <button type="submit" class="btn btn-warning btn-sm"><i class="fas fa-paper-plane me-1"></i>Envoyer la demande de compléments</button>
+                        </form>
+                    </div>
+                    @endif
+
+                    @if(in_array('rejetee', $transitions, true))
+                    <div id="panelRejet" class="border rounded p-3 mb-2 bg-danger-subtle" style="display:none">
+                        <form method="POST" action="{{ route('admin.demandes.workflow', $demande->id) }}"
+                              onsubmit="return confirm('Confirmer le rejet de cette demande ?')">
+                            @csrf
+                            <input type="hidden" name="workflow_status" value="rejetee">
+                            <label class="form-label small fw-bold">Motif du rejet <span class="text-danger">*</span></label>
+                            <textarea name="public_comment" class="form-control form-control-sm" rows="2" minlength="10" maxlength="2000" required
+                                placeholder="Ex. La demande ne relève pas des compétences du CSAR."></textarea>
+                            <small class="text-muted d-block mb-2">Visible par le demandeur dans son suivi.</small>
+                            <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-times me-1"></i>Confirmer le rejet</button>
+                        </form>
+                    </div>
+                    @endif
+
+                    <script>
+                    function toggleActionPanel(id) {
+                        document.querySelectorAll('#panelComplement, #panelRejet').forEach(function (p) {
+                            if (p.id === id) {
+                                p.style.display = p.style.display === 'none' ? 'block' : 'none';
+                            } else {
+                                p.style.display = 'none';
+                            }
+                        });
+                    }
+                    </script>
+                @endif
+            </div>
+
+            <!-- Observation interne et assignation -->
+            <div class="card-modern p-3 mb-2">
+                <h6 class="fw-bold mb-3"><i class="fas fa-sticky-note me-2 text-secondary"></i>Suivi interne</h6>
                 <form action="{{ route('admin.demandes.update', $demande->id) }}" method="POST">
                     @csrf
                     @method('PUT')
+                    <input type="hidden" name="status" value="{{ $demande->status }}">
 
                     @if ($errors->any())
                         <div class="alert alert-danger">
@@ -211,202 +311,44 @@
                         </div>
                     @endif
 
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="status" class="form-label small fw-bold">Statut *</label>
-                            <select class="form-select form-select-sm" id="status" name="status" required>
-                                <option value="pending" {{ $demande->status === 'pending' ? 'selected' : '' }}>En attente</option>
-                                <option value="approved" {{ $demande->status === 'approved' ? 'selected' : '' }}>Approuvée</option>
-                                <option value="rejected" {{ $demande->status === 'rejected' ? 'selected' : '' }}>Rejetée</option>
-                                <option value="completed" {{ $demande->status === 'completed' ? 'selected' : '' }}>Terminée</option>
-                            </select>
-                        </div>
-
-                        <div class="col-md-6 mb-3">
-                            <label for="assigned_to" class="form-label small fw-bold">Assigner à</label>
-                            <select class="form-select form-select-sm" id="assigned_to" name="assigned_to">
-                                <option value="">Non assigné</option>
-                                @foreach($users as $user)
-                                    <option value="{{ $user->id }}" {{ $demande->assigned_to == $user->id ? 'selected' : '' }}>
-                                        {{ $user->name }} ({{ $user->role }})
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-
                     <div class="mb-3">
-                        <label for="admin_comment" class="form-label small fw-bold">Commentaire administrateur (interne)</label>
-                        <textarea class="form-control form-control-sm" id="admin_comment" name="admin_comment" rows="3"
-                                  placeholder="Ajoutez un commentaire...">{{ $demande->admin_comment ?? '' }}</textarea>
-                        <label class="form-label small fw-bold mt-2">Motif public en cas de rejet</label>
-                        <textarea class="form-control form-control-sm" name="public_comment" maxlength="2000"></textarea>
-                    </div>
-
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary btn-sm">
-                            <i class="fas fa-save me-1"></i>Mettre à jour
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            <!-- Avancement du Workflow -->
-            <div class="card-modern p-3 mb-2">
-                <h6 class="fw-bold mb-3"><i class="fas fa-stream me-2 text-success"></i>Avancer le Workflow</h6>
-                <form action="{{ route('admin.demandes.workflow', $demande->id) }}" method="POST">
-                    @csrf
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Nouveau statut workflow</label>
-                        @php
-                            $workflowLabels = [
-                                'soumise' => 'Soumise',
-                                'en_revue' => 'En revue',
-                                'document_attente' => 'Attente document',
-                                'transmise_dg' => 'Transmise au DG',
-                                'signee' => 'Signée',
-                                'scannee' => 'Scannée',
-                                'validee_dg' => 'Validée DG',
-                                'approuvee' => 'Approuvée',
-                                'en_cours_traitement' => 'En cours de traitement',
-                                'rejetee' => 'Rejetée',
-                                'cloturee' => 'Clôturée',
-                            ];
-                            $currentWorkflow = $demande->workflow_status ?? 'soumise';
-                            $allowed = $allowedTransitions ?? [];
-                        @endphp
-                        <select class="form-select form-select-sm" name="workflow_status" required>
-                            <option value="{{ $currentWorkflow }}" selected>{{ $workflowLabels[$currentWorkflow] ?? $currentWorkflow }} (actuel)</option>
-                            @foreach($allowed as $value)
-                                <option value="{{ $value }}">{{ $workflowLabels[$value] ?? $value }}</option>
+                        <label for="assigned_to" class="form-label small fw-bold">Assigner à</label>
+                        <select class="form-select form-select-sm" id="assigned_to" name="assigned_to">
+                            <option value="">Non assigné</option>
+                            @foreach($users as $user)
+                                <option value="{{ $user->id }}" {{ $demande->assigned_to == $user->id ? 'selected' : '' }}>
+                                    {{ $user->name }} ({{ $user->role }})
+                                </option>
                             @endforeach
                         </select>
-                        @if(empty($allowed))
-                            <small class="text-muted">Aucune transition disponible depuis ce statut pour votre rôle.</small>
-                        @endif
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Note interne (non communiquée)</label>
-                        <textarea class="form-control form-control-sm" name="comment" rows="2" placeholder="Commentaire sur cette transition..."></textarea>
-                        <label class="form-label small fw-bold mt-2">Motif public (obligatoire pour un rejet ou un complément)</label>
-                        <textarea class="form-control form-control-sm" name="public_comment" rows="2" maxlength="2000" placeholder="Ce texte sera visible par le demandeur."></textarea>
-                    </div>
-                    <button type="submit" class="btn btn-success btn-sm">
-                        <i class="fas fa-forward me-1"></i>Avancer le workflow
-                    </button>
-                </form>
-            </div>
 
-            @php
-                $wfRole = auth()->user()?->role;
-                $canSignDocs = in_array($wfRole, ['signataire', 'dg', 'directeur_general'], true);
-                $canScanDocs = in_array($wfRole, ['scanneur', 'dg', 'directeur_general'], true);
-                $canDecideDg = in_array($wfRole, ['dg', 'directeur_general'], true);
-            @endphp
-            <!-- Upload Document Signé -->
-            @if($canSignDocs)
-            <div class="card-modern p-3 mb-2">
-                <h6 class="fw-bold mb-3"><i class="fas fa-signature me-2 text-primary"></i>Document Signé</h6>
-                <form action="{{ route('admin.demandes.signature', $demande->id) }}" method="POST" enctype="multipart/form-data">
-                    @csrf
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">Fichier signé (PDF/Image)</label>
-                        <input type="file" name="signature_file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg" required>
+                        <label for="admin_comment" class="form-label small fw-bold">Observation interne (jamais visible par le demandeur)</label>
+                        <textarea class="form-control form-control-sm" id="admin_comment" name="admin_comment" rows="3"
+                                  placeholder="Note interne sur le dossier...">{{ $demande->admin_comment ?? '' }}</textarea>
                     </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label small fw-bold">Référence courrier</label>
-                            <input type="text" name="courier_reference" class="form-control form-control-sm" placeholder="Ref courrier">
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label small fw-bold">Date courrier</label>
-                            <input type="date" name="courier_date" class="form-control form-control-sm">
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Commentaire</label>
-                        <textarea class="form-control form-control-sm" name="comment" rows="2" placeholder="Notes..."></textarea>
-                    </div>
+
                     <button type="submit" class="btn btn-primary btn-sm">
-                        <i class="fas fa-upload me-1"></i>Enregistrer le document signé
+                        <i class="fas fa-save me-1"></i>Enregistrer le suivi interne
                     </button>
                 </form>
             </div>
-            @endif
-        </div>
 
-        <!-- Colonne droite : Scan + Validation DG -->
-        <div class="col-lg-6">
-            <!-- Upload Scan -->
-            @if($canScanDocs)
-            <div class="card-modern p-3 mb-2">
-                <h6 class="fw-bold mb-3"><i class="fas fa-file-pdf me-2 text-info"></i>Scan du Document</h6>
-                <form action="{{ route('admin.demandes.scan', $demande->id) }}" method="POST" enctype="multipart/form-data">
-                    @csrf
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Fichier scan (PDF/Image)</label>
-                        <input type="file" name="scan_file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Commentaire</label>
-                        <textarea class="form-control form-control-sm" name="comment" rows="2" placeholder="Notes sur le scan..."></textarea>
-                    </div>
-                    <button type="submit" class="btn btn-info btn-sm text-white">
-                        <i class="fas fa-upload me-1"></i>Enregistrer le scan
-                    </button>
-                </form>
-            </div>
-            @endif
-
-            <!-- Validation DG -->
-            @if($canDecideDg)
-            <div class="card-modern p-3 mb-2 border-primary">
-                <h6 class="fw-bold mb-3"><i class="fas fa-stamp me-2 text-warning"></i>Validation par le DG</h6>
-                <form action="{{ route('admin.demandes.dg-validate', $demande->id) }}" method="POST">
-                    @csrf
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Décision DG</label>
-                        <div class="d-flex gap-2">
-                            <button type="submit" name="dg_approved" value="1" class="btn btn-success btn-sm flex-fill">
-                                <i class="fas fa-check me-1"></i>Valider
-                            </button>
-                            <button type="submit" name="dg_approved" value="0" class="btn btn-danger btn-sm flex-fill">
-                                <i class="fas fa-times me-1"></i>Rejeter
-                            </button>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Commentaire DG</label>
-                        <textarea class="form-control form-control-sm" name="dg_comment" rows="3" placeholder="Commentaire de la Direction Générale..."></textarea>
-                        <label class="form-label small fw-bold mt-2">Motif public du rejet</label>
-                        <textarea class="form-control form-control-sm" name="public_comment" rows="2" maxlength="2000" placeholder="Ce texte sera visible par le demandeur."></textarea>
-                    </div>
-                </form>
-            </div>
-            @endif
-
-            <!-- Documents existants -->
+            <!-- Documents enregistrés (consultation) -->
             @if($demande->dg_signature_file || $demande->scan_file)
             <div class="card-modern p-3">
                 <h6 class="fw-bold mb-3"><i class="fas fa-folder-open me-2 text-warning"></i>Documents enregistrés</h6>
                 @if($demande->dg_signature_file)
                 <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
-                    <div class="small">
-                        <i class="fas fa-signature text-primary me-1"></i>Document signé
-                    </div>
-                    <a href="{{ route('admin.demandes.document', [$demande->id, 'signature']) }}" target="_blank" class="btn btn-sm btn-outline-primary">
-                        <i class="fas fa-eye"></i>
-                    </a>
+                    <div class="small"><i class="fas fa-signature text-primary me-1"></i>Document signé</div>
+                    <a href="{{ route('admin.demandes.document', [$demande->id, 'signature']) }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a>
                 </div>
                 @endif
                 @if($demande->scan_file)
                 <div class="d-flex justify-content-between align-items-center p-2 bg-light rounded">
-                    <div class="small">
-                        <i class="fas fa-file-pdf text-info me-1"></i>Scan
-                    </div>
-                    <a href="{{ route('admin.demandes.document', [$demande->id, 'scan']) }}" target="_blank" class="btn btn-sm btn-outline-info">
-                        <i class="fas fa-eye"></i>
-                    </a>
+                    <div class="small"><i class="fas fa-file-pdf text-info me-1"></i>Scan</div>
+                    <a href="{{ route('admin.demandes.document', [$demande->id, 'scan']) }}" target="_blank" class="btn btn-sm btn-outline-info"><i class="fas fa-eye"></i></a>
                 </div>
                 @endif
             </div>
