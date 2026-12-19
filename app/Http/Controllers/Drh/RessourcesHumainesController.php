@@ -19,6 +19,7 @@ class RessourcesHumainesController extends Controller
 
     public function relations()
     {
+        
         return view('admin.drh.relations.index');
     }
 }

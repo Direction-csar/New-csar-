@@ -280,6 +280,30 @@ class DemandeController extends Controller
             Auth::id()
         );
 
+        // Les magasiniers du point de retrait sont informés qu'un demandeur
+        // viendra récupérer son kit : ils doivent le préparer puis le marquer « prêt ».
+        try {
+            $magasiniers = User::where('role', 'magasinier')->where('is_active', true)
+                ->when($ticket->warehouse_id, fn ($q) => $q->where('warehouse_id', $ticket->warehouse_id))
+                ->get();
+            $contenu = $ticket->items->map(fn ($i) => $i->label . ' x' . $i->quantity . ' ' . $i->unit)->implode(', ');
+            foreach ($magasiniers as $m) {
+                \App\Models\Notification::create([
+                    'type' => 'kit_a_preparer',
+                    'title' => 'Kit à préparer : ' . $demande->tracking_code,
+                    'message' => "{$demande->full_name} viendra retirer son kit à {$ticket->pickupLabel()}" .
+                        ($ticket->pickup_date ? ' à partir du ' . $ticket->pickup_date->format('d/m/Y') : '') .
+                        ". Contenu : {$contenu}. Préparez le kit puis marquez-le « prêt ».",
+                    'icon' => 'fa-box',
+                    'user_id' => $m->id,
+                    'read' => false,
+                    'data' => ['public_request_id' => $demande->id, 'ticket_id' => $ticket->id, 'ticket_code' => $ticket->ticket_code],
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Notification magasinier échouée: ' . $e->getMessage());
+        }
+
         // Le dossier passe en cours de traitement si ce n'est pas déjà fait
         if ($demande->workflow_status === 'approuvee') {
             try {

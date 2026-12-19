@@ -17,12 +17,14 @@ class AidTicket extends Model
         'public_request_id', 'ticket_code', 'qr_token', 'status',
         'warehouse_id', 'pickup_location', 'pickup_date', 'pickup_instructions',
         'issued_by', 'issued_at', 'collected_at', 'collected_by', 'scan_location',
+        'ready_at', 'ready_by',
     ];
 
     protected $casts = [
         'issued_at' => 'datetime',
         'pickup_date' => 'date',
         'collected_at' => 'datetime',
+        'ready_at' => 'datetime',
     ];
 
     protected static function boot()
@@ -64,6 +66,17 @@ class AidTicket extends Model
     public function collector(): BelongsTo
     {
         return $this->belongsTo(User::class, 'collected_by');
+    }
+
+    public function readyBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'ready_by');
+    }
+
+    /** Le kit est-il prepare et pret a etre remis ? */
+    public function isReady(): bool
+    {
+        return $this->ready_at !== null;
     }
 
     /** Lieu de retrait affiché au demandeur : entrepôt ou texte libre. */

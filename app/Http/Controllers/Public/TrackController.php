@@ -22,9 +22,15 @@ class TrackController extends Controller
         if ($reference !== '') {
             $dossier = PublicRequest::where('tracking_code', $reference)->first();
         }
+        $summary = $dossier?->publicSummary();
+        $qrSvg = null;
+        if ($dossier && $summary?->aid_ticket && $summary->aid_ticket->status !== 'collected') {
+            $qrSvg = $this->qrSvg($dossier->aidTicket->qr_token);
+        }
         return view('public.track', [
             'reference' => $reference,
-            'dossier' => $dossier?->publicSummary(),
+            'dossier' => $summary,
+            'ticketQrSvg' => $qrSvg,
             'notFound' => $reference !== '' && !$dossier,
         ]);
     }
@@ -81,6 +87,19 @@ class TrackController extends Controller
             'logoBase64' => $this->logoBase64(),
         ])->setPaper([0, 0, 226.77, 841.89]) // 80 mm de large, format reçu
             ->download('ticket-retrait-' . $ticket->ticket_code . '.pdf');
+    }
+
+    /**
+     * QR en SVG inline pour la page web de suivi (le demandeur le presente
+     * sur son telephone ; le magasinier le scanne avec l'APK).
+     */
+    private function qrSvg(string $content): string
+    {
+        $renderer = new \BaconQrCode\Renderer\ImageRenderer(
+            new \BaconQrCode\Renderer\RendererStyle\RendererStyle(240, 1),
+            new \BaconQrCode\Renderer\Image\SvgImageBackEnd()
+        );
+        return (new \BaconQrCode\Writer($renderer))->writeString($content);
     }
 
     /**

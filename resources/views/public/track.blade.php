@@ -39,9 +39,26 @@
                 @else
                     <p>Votre aide est prête. Présentez ce ticket au point de retrait : le QR code sera scanné lors de la remise de votre kit.</p>
                 @endif
+                @if($ticketQrSvg ?? null)
+                    <div style="text-align:center; margin:12px 0; padding:10px; background:#fff; border-radius:8px; display:inline-block; width:100%;">
+                        <div style="max-width:240px; margin:0 auto;">{!! $ticketQrSvg !!}</div>
+                        <p style="margin:6px 0 0; font-size:0.9em; color:#555;">
+                            Présentez ce QR code au magasinier
+                            @if($dossier->aid_ticket->ready ?? false)
+                                — <strong style="color:#166534">votre kit est prêt ✓</strong>
+                            @endif
+                            <br><small>Si le scan ne marche pas, le magasinier peut saisir le numéro du ticket manuellement.</small>
+                        </p>
+                    </div>
+                @elseif(($dossier->aid_ticket->ready ?? false) && $dossier->aid_ticket->status !== 'collected')
+                    <p style="color:#166534"><strong>✓ Votre kit est prêt</strong> — vous pouvez venir le récupérer.</p>
+                @endif
                 <dl>
-                    <dt>Numéro du ticket</dt><dd><strong>{{ $dossier->aid_ticket->ticket_code }}</strong></dd>
+                    <dt>Numéro du ticket</dt><dd><strong style="font-size:1.2em; letter-spacing:1px;">{{ $dossier->aid_ticket->ticket_code }}</strong></dd>
                     <dt>Lieu de retrait</dt><dd><strong>{{ $dossier->aid_ticket->pickup_label }}</strong></dd>
+                    @if($dossier->aid_ticket->pickup_date ?? null)
+                        <dt>Date de retrait</dt><dd><strong>à partir du {{ $dossier->aid_ticket->pickup_date }}</strong></dd>
+                    @endif
                     @if($dossier->aid_ticket->pickup_instructions)
                         <dt>Instructions</dt><dd>{{ $dossier->aid_ticket->pickup_instructions }}</dd>
                     @endif

@@ -29,6 +29,11 @@ Route::prefix('v1')->name('warehouse.api.v1.')->group(function () {
         Route::get('/missions', [WarehouseKeeperController::class, 'getMissions'])->name('missions');
         Route::post('/missions/{id}/report', [WarehouseKeeperController::class, 'reportMission'])->name('missions.report');
 
+        // Kits d'aide des demandeurs (tickets émis par le DTL) : préparation et marquage « prêt »
+        Route::get('/aid-tickets', [WarehouseKeeperController::class, 'getAidTickets'])->name('aid-tickets.index');
+        Route::post('/aid-tickets/{id}/ready', [WarehouseKeeperController::class, 'markAidTicketReady'])->name('aid-tickets.ready');
+        Route::post('/aid-tickets/{id}/unready', [WarehouseKeeperController::class, 'unmarkAidTicketReady'])->name('aid-tickets.unready');
+
         // Circuit opérationnel DG → DTL → Inspecteur → Magasinier (APK Magasinier + APK Inspecteur)
         Route::get('/operations', [\App\Http\Controllers\Api\Mobile\StockOperationApiController::class, 'index'])->name('operations.index');
         Route::get('/operations/magasinier-candidates', [\App\Http\Controllers\Api\Mobile\StockOperationApiController::class, 'magasinierCandidates'])->name('operations.magasinier-candidates');

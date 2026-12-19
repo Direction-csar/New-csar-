@@ -852,6 +852,131 @@ class WarehouseKeeperController extends Controller
     /**
      * URL de la photo d'un produit à partir de son nom (correspondance exacte, puis par préfixe).
      */
+    /**
+     * Kits d'aide à préparer / prêts / remis pour les entrepôts du magasinier.
+     * Émis par le DTL : le magasinier sait qui va venir et ce qu'il doit préparer.
+     */
+    public function getAidTickets(Request $request)
+    {
+        $user = $request->user();
+
+        $warehouseIds = [];
+        if ($user->role === 'magasinier') {
+            $warehouseIds = Warehouse::whereIn('id', array_filter([$user->warehouse_id]))->pluck('id')->all();
+            if (empty($warehouseIds) && $user->warehouse_id) {
+                $warehouseIds = [$user->warehouse_id];
+            }
+        }
+
+        $tickets = \App\Models\AidTicket::with(['items', 'publicRequest:id,tracking_code,full_name', 'warehouse:id,name'])
+            ->whereIn('status', [\App\Models\AidTicket::STATUS_ISSUED, \App\Models\AidTicket::STATUS_COLLECTED])
+            ->when($user->role === 'magasinier', function ($q) use ($warehouseIds) {
+                // Ses entrepôts + les tickets en lieu libre (visibles par tous les magasiniers)
+                $q->where(function ($sub) use ($warehouseIds) {
+                    $sub->whereNull('warehouse_id');
+                    if (!empty($warehouseIds)) {
+                        $sub->orWhereIn('warehouse_id', $warehouseIds);
+                    }
+                });
+            })
+            ->orderByRaw('collected_at IS NULL DESC')  // non remis d'abord
+            ->orderBy('created_at', 'desc')
+            ->limit(100)
+            ->get()
+            ->map(fn ($t) => [
+                'id' => $t->id,
+                'ticket_code' => $t->ticket_code,
+                'status' => $t->status,
+                'ready' => $t->isReady(),
+                'ready_at' => $t->ready_at?->toIso8601String(),
+                'beneficiary' => $t->publicRequest?->full_name,
+                'tracking_code' => $t->publicRequest?->tracking_code,
+                'pickup_location' => $t->pickupLabel(),
+                'pickup_date' => $t->pickup_date?->format('Y-m-d'),
+                'pickup_instructions' => $t->pickup_instructions,
+                'items' => $t->items->map(fn ($i) => [
+                    'label' => $i->label,
+                    'quantity' => (float) $i->quantity,
+                    'unit' => $i->unit,
+                ])->all(),
+                'collected_at' => $t->collected_at?->toIso8601String(),
+            ]);
+
+        return response()->json(['success' => true, 'data' => $tickets]);
+    }
+
+    /**
+     * Le magasinier a physiquement préparé le kit : il le marque « prêt ».
+     * Le DTL est notifié ; le demandeur peut alors venir se faire scanner.
+     */
+    public function markAidTicketReady(Request $request, int $id)
+    {
+        $user = $request->user();
+        $ticket = \App\Models\AidTicket::with('publicRequest')->find($id);
+
+        if (!$ticket) {
+            return response()->json(['success' => false, 'message' => 'Ticket introuvable.'], 404);
+        }
+        if ($ticket->status !== \App\Models\AidTicket::STATUS_ISSUED) {
+            return response()->json(['success' => false, 'message' => 'Kit déjà remis ou ticket annulé.'], 422);
+        }
+
+        // Un magasinier simple ne marque que les kits de ses entrepôts (ou lieu libre)
+        if ($user->role === 'magasinier' && $ticket->warehouse_id) {
+            $mine = (int) $user->warehouse_id === (int) $ticket->warehouse_id;
+            if (!$mine) {
+                return response()->json(['success' => false, 'message' => 'Ce kit ne relève pas de votre entrepôt.'], 403);
+            }
+        }
+
+        if (!$ticket->isReady()) {
+            $ticket->update(['ready_at' => now(), 'ready_by' => $user->id]);
+
+            // Le DTL est informé que le kit est prêt à être remis
+            try {
+                $demande = $ticket->publicRequest;
+                $dtls = \App\Models\User::whereIn('role', ['dtl', 'admin', 'super_admin'])->where('is_active', true)->get();
+                foreach ($dtls as $d) {
+                    \App\Models\Notification::create([
+                        'type' => 'kit_pret',
+                        'title' => 'Kit prêt : ' . ($demande?->tracking_code ?? $ticket->ticket_code),
+                        'message' => "Le kit {$ticket->ticket_code} est prêt à {$ticket->pickupLabel()} (préparé par {$user->name}). Le demandeur peut venir le récupérer.",
+                        'icon' => 'fa-box-open',
+                        'user_id' => $d->id,
+                        'read' => false,
+                        'data' => ['ticket_id' => $ticket->id, 'ticket_code' => $ticket->ticket_code],
+                    ]);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Notification kit prêt échouée: ' . $e->getMessage());
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kit marqué comme prêt.',
+            'data' => ['ticket_code' => $ticket->ticket_code, 'ready' => true, 'ready_at' => $ticket->fresh()->ready_at?->toIso8601String()],
+        ]);
+    }
+
+    /**
+     * Annulation du marquage « prêt » (erreur de manipulation), tant que le kit n'est pas remis.
+     */
+    public function unmarkAidTicketReady(Request $request, int $id)
+    {
+        $ticket = \App\Models\AidTicket::find($id);
+        if (!$ticket) {
+            return response()->json(['success' => false, 'message' => 'Ticket introuvable.'], 404);
+        }
+        if ($ticket->status !== \App\Models\AidTicket::STATUS_ISSUED) {
+            return response()->json(['success' => false, 'message' => 'Kit déjà remis : impossible de modifier.'], 422);
+        }
+        $ticket->update(['ready_at' => null, 'ready_by' => null]);
+
+        return response()->json(['success' => true, 'message' => 'Marquage « prêt » retiré.']);
+    }
+
+
     private function productImageUrl(?string $name): ?string
     {
         static $map = null;

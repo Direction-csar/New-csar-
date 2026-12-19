@@ -287,6 +287,8 @@ class PublicRequest extends Model
             'pickup_instructions' => $ticket->pickup_instructions,
             'items' => $ticket->items->map(fn ($i) => ['label' => $i->label, 'quantity' => $i->quantity, 'unit' => $i->unit])->values()->all(),
             'collected_at' => $ticket->collected_at?->toIso8601String(),
+            'pickup_date' => $ticket->pickup_date?->format('d/m/Y'),
+            'ready' => $ticket->isReady(),
             'download_url' => route('suivi.ticket.pdf', ['token' => $ticket->qr_token]),
         ] : null;
         return (object) [

@@ -24,6 +24,7 @@ class FuelEntry {
     required this.reference,
     required this.status,
     required this.supplier,
+
     required this.fuelType,
     required this.quantity,
     required this.unitPrice,
