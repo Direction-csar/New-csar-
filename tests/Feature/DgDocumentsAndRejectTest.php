@@ -188,13 +188,29 @@ class DgDocumentsAndRejectTest extends TestCase
 
     public function test_signataire_role_can_still_sign_through_admin_route(): void
     {
+        // Circuit strict : le dossier doit d'abord être TRANSMIS AU DG avant
+        // de pouvoir être signé (en_revue -> transmise_dg -> signee).
         $signataire = $this->makeUser('signataire');
-        $demande = $this->makeRequest('en_revue');
+        $demande = $this->makeRequest('transmise_dg');
 
         $this->actingAs($signataire, 'admin')
             ->post(route('admin.demandes.signature', $demande->id), ['signature_file' => $this->signatureFile()]);
 
         $this->assertSame('signee', $demande->fresh()->workflow_status);
+    }
+
+    public function test_signataire_cannot_sign_a_request_not_yet_transmitted_to_dg(): void
+    {
+        // Un dossier encore en examen ne peut pas être signé : l'étape
+        // intermédiaire « transmise_dg » exige un rôle admin/assistant/DG.
+        $signataire = $this->makeUser('signataire');
+        $demande = $this->makeRequest('en_revue');
+
+        $this->actingAs($signataire, 'admin')
+            ->post(route('admin.demandes.signature', $demande->id), ['signature_file' => $this->signatureFile()])
+            ->assertSessionHas('error');
+
+        $this->assertSame('en_revue', $demande->fresh()->workflow_status);
     }
 
     public function test_reject_requires_a_reason_on_server(): void
