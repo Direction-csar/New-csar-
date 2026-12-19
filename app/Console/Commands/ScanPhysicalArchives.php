@@ -132,7 +132,7 @@ class ScanPhysicalArchives extends Command
 
                     $titreFichier = $this->prettyFileTitle($originalName);
 
-                    Archive::create([
+                    Archive::create($this->archiveAttributes([
                         'title' => $titreFichier,
                         'description' => "Dossier {$reference} — {$title}\n({$originMarker})",
                         'direction' => $direction,
@@ -143,7 +143,7 @@ class ScanPhysicalArchives extends Command
                         'file_size' => $originalSize,
                         'mime_type' => $this->mimeType($file),
                         'created_by' => $creator?->id,
-                    ]);
+                    ], $originalName));
                     $importes++;
                 }
 
@@ -184,7 +184,7 @@ class ScanPhysicalArchives extends Command
                 if (!$copyMode && Storage::disk('public')->size($storagePath) === $originalSize) {
                     @unlink($file->getPathname());
                 }
-                Archive::create([
+                Archive::create($this->archiveAttributes([
                     'title' => $this->prettyFileTitle($originalName),
                     'description' => "Document isolé\n({$originMarker})",
                     'direction' => $direction,
@@ -194,7 +194,7 @@ class ScanPhysicalArchives extends Command
                     'file_size' => $originalSize,
                     'mime_type' => $this->mimeType($file),
                     'created_by' => $creator?->id,
-                ]);
+                ], $originalName));
                 $totalFichiers++;
             }
         }
@@ -232,6 +232,19 @@ class ScanPhysicalArchives extends Command
     }
 
     /** « Bon_dengagement.pdf » → « Bon d'engagement » — titre lisible. */
+    /**
+     * Attributs d'insertion tolérants au schéma : la base de production
+     * possède une colonne legacy « filename » (NOT NULL, sans défaut)
+     * absente des migrations récentes. On la remplit quand elle existe.
+     */
+    private function archiveAttributes(array $attrs, string $originalName): array
+    {
+        if (\Illuminate\Support\Facades\Schema::hasColumn('archives', 'filename')) {
+            $attrs['filename'] = $originalName;
+        }
+        return $attrs;
+    }
+
     private function prettyFileTitle(string $filename): string
     {
         $base = pathinfo($filename, PATHINFO_FILENAME);

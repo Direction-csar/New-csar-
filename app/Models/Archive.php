@@ -13,7 +13,7 @@ class Archive extends Model
     protected $fillable = [
         'reference', 'title', 'description', 'direction', 'folder_id',
         'annee', 'file_path', 'file_name', 'file_size', 'mime_type',
-        'page_count', 'created_by',
+        'page_count', 'created_by', 'filename',
     ];
 
     public function folder()
