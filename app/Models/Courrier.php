@@ -29,6 +29,7 @@ class Courrier extends Model
         'DAF' => ['Direction Administrative et Financière', 'directions', 'dfc'],
         'DSAR' => ['Direction de la Sécurité Alimentaire et de la Résilience', 'directions', 'dsar'],
         'DTL' => ['Direction Technique et Logistique', 'directions', 'dtl'],
+        'DTC' => ['Direction Technique et Commercial', 'directions', 'dtc'],
         'DRH' => ['Direction des Ressources Humaines', 'directions', 'drh'],
         'CCPSE' => ['Chef de Cellule Planification et Suivi-Évaluation', 'directions', 'dpse'],
         // Agence, cellules et organes
@@ -69,7 +70,7 @@ class Courrier extends Model
     ];
 
     public const DIRECTIONS = [
-        'DGCSAR', 'SG', 'CT', 'DAF', 'DSAR', 'DTL', 'DRH', 'CCPSE',
+        'DGCSAR', 'SG', 'CT', 'DAF', 'DSAR', 'DTL', 'DTC', 'DRH', 'CCPSE',
         'AC', 'CPM', 'CCG', 'CI', 'CAI', 'CT/COM', 'CT/J', 'PCA',
         'IR/DK', 'IR/TH', 'IR/FK', 'IR/KL', 'IR/KF', 'IR/TB', 'IR/KD', 'IR/KG', 'IR/ZG', 'IR/LG', 'IR/SL', 'IR/MT', 'IR/SD', 'IR/DL',
         'DELEGUE_PERSONNEL', 'SYNDICAT', 'BUREAU_COURRIER',

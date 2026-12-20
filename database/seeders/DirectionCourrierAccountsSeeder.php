@@ -27,6 +27,7 @@ class DirectionCourrierAccountsSeeder extends Seeder
             ['role' => 'ct',   'email' => 'ct@csar.sn',   'name' => 'Conseiller Technique'],
             ['role' => 'dfc',  'email' => 'dfc@csar.sn',  'name' => 'Direction Administrative et Financière'],
             ['role' => 'dsar', 'email' => 'dsar@csar.sn', 'name' => 'Direction de la Sécurité Alimentaire et de la Résilience'],
+            ['role' => 'dtc',  'email' => 'dtc@csar.sn',  'name' => 'Direction Technique et Commercial'],
         ];
 
         $cellules = [

@@ -27,6 +27,7 @@ class DirectionLoginController extends Controller
         'ct' => 'Contrôle Technique',
         'dfc' => 'Direction Administrative et Financière',
         'dsar' => 'Direction de la Sécurité Alimentaire et de la Résilience',
+        'dtc' => 'Direction Technique et Commercial',
         'drh' => 'Direction des Ressources Humaines',
         'cellule' => 'Cellules et organes (courrier)',
     ];
