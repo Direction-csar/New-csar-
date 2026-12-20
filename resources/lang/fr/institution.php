@@ -55,8 +55,6 @@ return [
     // Organigramme — niveaux 1 et 2
     'org_ca' => 'Conseil d\'Administration (CA)',
     'org_ca_desc' => 'Organe suprême de gouvernance',
-    'org_pca' => 'Présidente du Conseil d\'Administration (PCA)',
-    'org_pca_desc' => 'Présidence du Conseil d\'Administration',
 
     'org_cabinet_title' => 'Cabinet du DG',
     'org_cabinet_sec_part' => 'Secrétaire Particulier',

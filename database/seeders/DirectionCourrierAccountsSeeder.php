@@ -37,7 +37,6 @@ class DirectionCourrierAccountsSeeder extends Seeder
             ['code' => 'CAI', 'email' => 'cai@csar.sn', 'name' => "Cellule de l'Audit Interne"],
             ['code' => 'CT/COM', 'email' => 'ctcom@csar.sn', 'name' => 'Chef de Cellule Communication'],
             ['code' => 'CT/J', 'email' => 'ctj@csar.sn', 'name' => 'Chef de Cellule Juridique'],
-            ['code' => 'PCA', 'email' => 'pca@csar.sn', 'name' => "Présidente du Conseil d'Administration"],
             ['code' => 'DELEGUE_PERSONNEL', 'email' => 'delegue.personnel@csar.sn', 'name' => 'Délégué du personnel'],
             ['code' => 'SYNDICAT', 'email' => 'syndicat@csar.sn', 'name' => 'Syndicat'],
             ['code' => 'BUREAU_COURRIER', 'email' => 'bureau.courrier@csar.sn', 'name' => 'Bureau courrier'],

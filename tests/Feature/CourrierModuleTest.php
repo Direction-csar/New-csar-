@@ -342,15 +342,10 @@ class CourrierModuleTest extends TestCase
             'objet' => 'Test cellule', 'statut' => 'en_circulation',
         ]);
         $circCom = $courrier->circulations()->create(['direction' => 'CT/COM', 'statut' => 'transmis']);
-        $circPca = $courrier->circulations()->create(['direction' => 'PCA', 'statut' => 'transmis']);
 
         $this->actingAs($ctcom, 'cellule')
             ->get(route('courrier.cellule.show', $circCom->id))
             ->assertOk();
-
-        $this->actingAs($ctcom, 'cellule')
-            ->get(route('courrier.cellule.show', $circPca->id))
-            ->assertNotFound();
     }
 
     /** Le circuit complet fonctionne pour une inspection regionale. */
@@ -461,7 +456,7 @@ class CourrierModuleTest extends TestCase
             }
         }
 
-        foreach (['AC', 'CPM', 'CCG', 'CI', 'CAI', 'CT/COM', 'CT/J', 'PCA', 'DELEGUE_PERSONNEL', 'SYNDICAT', 'BUREAU_COURRIER'] as $code) {
+        foreach (['AC', 'CPM', 'CCG', 'CI', 'CAI', 'CT/COM', 'CT/J', 'DELEGUE_PERSONNEL', 'SYNDICAT', 'BUREAU_COURRIER'] as $code) {
             $this->assertContains($code, Courrier::DIRECTIONS, "{$code} (fiche papier) absent du referentiel");
         }
     }

@@ -40,7 +40,6 @@ class Courrier extends Model
         'CAI' => ['Cellule de l\'Audit Interne', 'cellules', 'cellule'],
         'CT/COM' => ['Chef de Cellule Communication', 'cellules', 'cellule'],
         'CT/J' => ['Chef de Cellule Juridique', 'cellules', 'cellule'],
-        'PCA' => ['Présidente du Conseil d\'Administration', 'cellules', 'cellule'],
         // Inspections régionales (IR)
         'IR/DK' => ['Inspection régionale de Dakar', 'inspections', 'inspecteur'],
         'IR/TH' => ['Inspection régionale de Thiès', 'inspections', 'inspecteur'],
@@ -71,7 +70,7 @@ class Courrier extends Model
 
     public const DIRECTIONS = [
         'DGCSAR', 'SG', 'CT', 'DAF', 'DSAR', 'DTL', 'DTC', 'DRH', 'CCPSE',
-        'AC', 'CPM', 'CCG', 'CI', 'CAI', 'CT/COM', 'CT/J', 'PCA',
+        'AC', 'CPM', 'CCG', 'CI', 'CAI', 'CT/COM', 'CT/J',
         'IR/DK', 'IR/TH', 'IR/FK', 'IR/KL', 'IR/KF', 'IR/TB', 'IR/KD', 'IR/KG', 'IR/ZG', 'IR/LG', 'IR/SL', 'IR/MT', 'IR/SD', 'IR/DL',
         'DELEGUE_PERSONNEL', 'SYNDICAT', 'BUREAU_COURRIER',
     ];
