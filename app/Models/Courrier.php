@@ -12,73 +12,65 @@ class Courrier extends Model
     use SoftDeletes;
 
     /**
-     * Destinataires de la fiche de circulation (reproduit la fiche papier).
-     * code => [libellé, groupe, portail]. Portail = slug de connexion
-     * (guard) ; 'cellule' et 'inspecteur' sont des portails partagés où
-     * chaque utilisateur est rattaché à son code (users.courrier_code).
-     */
-    /**
-     * Destinataires de la fiche de circulation (reproduit l'organigramme CSAR).
-     * code => [libelle, groupe, portail]. Portail = slug de connexion
-     * (guard) ; 'cellule' est le portail partage des cellules/organes ;
-     * 'inspecteur' = portail inspecteur regional ; null = aucun portail
-     * dedie (ex: PCA = Conseil d'Administration).
-     *
-     * Groupes : directions | cellules (organes de coordination/appui)
-     *           | inspections (IR regionales) | autres (gouvernance/autres).
+     * Destinataires de la fiche de circulation (reproduit la fiche papier
+     * et l'organigramme du CSAR).
+     * code => [libellé, groupe, portail]
+     * - portail : slug du portail de connexion (guard). 'cellule' = portail
+     *   partagé des cellules et organes ; 'inspecteur' = portail des
+     *   inspections régionales. Dans ces portails partagés, chaque compte est
+     *   rattaché à SON code (users.courrier_code) et ne voit que son courrier.
+     * - null : pas de portail (la Direction Générale elle-même).
      */
     public const DESTINATAIRES = [
-        // === DIRECTIONS ===
-        'DGCSAR' => ['Direction Generale', 'directions', null],
-        'SG' => ['Secretaire General', 'directions', 'sg'],
-        'CT' => ['Controle Technique', 'directions', 'ct'],
-        'DAF' => ['Direction Administrative et Financiere', 'directions', 'dfc'],
-        'DSAR' => ['Direction Securite Alimentaire et Resilience', 'directions', 'dsar'],
+        // Directions
+        'DGCSAR' => ['Direction Générale', 'directions', null],
+        'SG' => ['Secrétaire Général', 'directions', 'sg'],
+        'CT' => ['Conseiller Technique', 'directions', 'ct'],
+        'DAF' => ['Direction Administrative et Financière', 'directions', 'dfc'],
+        'DSAR' => ['Direction de la Sécurité Alimentaire et de la Résilience', 'directions', 'dsar'],
         'DTL' => ['Direction Technique et Logistique', 'directions', 'dtl'],
         'DRH' => ['Direction des Ressources Humaines', 'directions', 'drh'],
-        'CCPSE' => ['Cellule Planification et Suivi-Evaluation', 'directions', 'dpse'],
-        // === CELLULES / ORGANES DE COORDINATION ET APPUI (sous le SG) ===
-        'CPM' => ['Cellule Passation des Marches', 'cellules', 'cellule'],
-        'CEPSE' => ['CEPSE', 'cellules', 'cellule'],
+        'CCPSE' => ['Chef de Cellule Planification et Suivi-Évaluation', 'directions', 'dpse'],
+        // Agence, cellules et organes
         'AC' => ['Agence Comptable', 'cellules', 'cellule'],
-        'CCG' => ['Controle de Gestion', 'cellules', 'cellule'],
+        'CPM' => ['Cellule de Passation des Marchés', 'cellules', 'cpm'],
+        'CCG' => ['Cellule de Contrôle de Gestion', 'cellules', 'cellule'],
         'CI' => ['Cellule Informatique', 'cellules', 'cellule'],
-        'CT/COM' => ['Communication', 'cellules', 'cellule'],
-        'COOP_PARTENARIAT' => ['Cooperation et Partenariats', 'cellules', 'cellule'],
-        'COURRIER_ARCHIVES' => ['Courrier - Archives et Documentation', 'cellules', 'cellule'],
-        'AUDIT_INTERNE' => ['Cellule Audit Interne', 'cellules', 'cellule'],
-        // === INSPECTIONS REGIONALES (14) ===
-        'IR/DK' => ['Inspection regionale de Dakar', 'inspections', 'inspecteur'],
-        'IR/TH' => ['Inspection regionale de Thies', 'inspections', 'inspecteur'],
-        'IR/FK' => ['Inspection regionale de Fatick', 'inspections', 'inspecteur'],
-        'IR/KL' => ['Inspection regionale de Kaolack', 'inspections', 'inspecteur'],
-        'IR/KF' => ['Inspection regionale de Kaffrine', 'inspections', 'inspecteur'],
-        'IR/TB' => ['Inspection regionale de Tambacounda', 'inspections', 'inspecteur'],
-        'IR/KD' => ['Inspection regionale de Kolda', 'inspections', 'inspecteur'],
-        'IR/KG' => ['Inspection regionale de Kedougou', 'inspections', 'inspecteur'],
-        'IR/ZG' => ['Inspection regionale de Ziguinchor', 'inspections', 'inspecteur'],
-        'IR/LG' => ['Inspection regionale de Louga', 'inspections', 'inspecteur'],
-        'IR/SL' => ['Inspection regionale de Saint-Louis', 'inspections', 'inspecteur'],
-        'IR/MT' => ['Inspection regionale de Matam', 'inspections', 'inspecteur'],
-        'IR/SD' => ['Inspection regionale de Sedhiou', 'inspections', 'inspecteur'],
-        'IR/DL' => ['Inspection regionale de Diourbel', 'inspections', 'inspecteur'],
-        // === AUTRES / GOUVERNANCE ===
-        'PCA' => ['Presidente du Conseil d\'Administration', 'autres', null],
-        'DELEGUE_PERSONNEL' => ['Delegue du personnel', 'autres', 'cellule'],
+        'CAI' => ['Cellule de l\'Audit Interne', 'cellules', 'cellule'],
+        'CT/COM' => ['Chef de Cellule Communication', 'cellules', 'cellule'],
+        'CT/J' => ['Chef de Cellule Juridique', 'cellules', 'cellule'],
+        'PCA' => ['Présidente du Conseil d\'Administration', 'cellules', 'cellule'],
+        // Inspections régionales (IR)
+        'IR/DK' => ['Inspection régionale de Dakar', 'inspections', 'inspecteur'],
+        'IR/TH' => ['Inspection régionale de Thiès', 'inspections', 'inspecteur'],
+        'IR/FK' => ['Inspection régionale de Fatick', 'inspections', 'inspecteur'],
+        'IR/KL' => ['Inspection régionale de Kaolack', 'inspections', 'inspecteur'],
+        'IR/KF' => ['Inspection régionale de Kaffrine', 'inspections', 'inspecteur'],
+        'IR/TB' => ['Inspection régionale de Tambacounda', 'inspections', 'inspecteur'],
+        'IR/KD' => ['Inspection régionale de Kolda', 'inspections', 'inspecteur'],
+        'IR/KG' => ['Inspection régionale de Kédougou', 'inspections', 'inspecteur'],
+        'IR/ZG' => ['Inspection régionale de Ziguinchor', 'inspections', 'inspecteur'],
+        'IR/LG' => ['Inspection régionale de Louga', 'inspections', 'inspecteur'],
+        'IR/SL' => ['Inspection régionale de Saint-Louis', 'inspections', 'inspecteur'],
+        'IR/MT' => ['Inspection régionale de Matam', 'inspections', 'inspecteur'],
+        'IR/SD' => ['Inspection régionale de Sédhiou', 'inspections', 'inspecteur'],
+        'IR/DL' => ['Inspection régionale de Diourbel', 'inspections', 'inspecteur'],
+        // Autres
+        'DELEGUE_PERSONNEL' => ['Délégué du personnel', 'autres', 'cellule'],
         'SYNDICAT' => ['Syndicat', 'autres', 'cellule'],
         'BUREAU_COURRIER' => ['Bureau courrier', 'autres', 'cellule'],
     ];
 
     public const GROUPES = [
         'directions' => 'Directions',
-        'cellules' => 'Cellules et organes (sous le SG)',
-        'inspections' => 'Inspections regionales (IR)',
-        'autres' => 'Autres / Gouvernance',
+        'cellules' => 'Agence, cellules et organes',
+        'inspections' => 'Inspections régionales (IR)',
+        'autres' => 'Autres',
     ];
 
     public const DIRECTIONS = [
         'DGCSAR', 'SG', 'CT', 'DAF', 'DSAR', 'DTL', 'DRH', 'CCPSE',
-        'CPM', 'CEPSE', 'AC', 'CCG', 'CI', 'CT/COM', 'COOP_PARTENARIAT', 'COURRIER_ARCHIVES', 'AUDIT_INTERNE',
+        'AC', 'CPM', 'CCG', 'CI', 'CAI', 'CT/COM', 'CT/J', 'PCA',
         'IR/DK', 'IR/TH', 'IR/FK', 'IR/KL', 'IR/KF', 'IR/TB', 'IR/KD', 'IR/KG', 'IR/ZG', 'IR/LG', 'IR/SL', 'IR/MT', 'IR/SD', 'IR/DL',
         'DELEGUE_PERSONNEL', 'SYNDICAT', 'BUREAU_COURRIER',
     ];

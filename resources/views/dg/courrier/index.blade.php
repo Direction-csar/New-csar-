@@ -86,7 +86,7 @@
                     <select name="direction" class="form-select form-select-sm">
                         <option value="">Toutes directions</option>
                         @foreach(\App\Models\Courrier::DIRECTIONS as $dir)
-                            <option value="{{ $dir }}" {{ request('direction') === $dir ? 'selected' : '' }}>{{ $dir }}</option>
+                            <option value="{{ $dir }}" {{ request('direction') === $dir ? 'selected' : '' }}>{{ \App\Models\Courrier::label($dir) }}</option>
                         @endforeach
                     </select>
                 </div>

@@ -31,19 +31,16 @@ class DirectionCourrierController extends Controller
             return [$portalCodes, $portalCodes[0]];
         }
 
-        $userCode = null;
-        foreach ([$portal, 'web', 'admin'] as $guard) {
-            if (Auth::guard($guard)->check()) {
-                $userCode = Auth::guard($guard)->user()->courrier_code ?? null;
-                break;
-            }
+        // Portail partagé : un compte du portail est STRICTEMENT limité à son
+        // code. Sans code valide (non rattaché, code obsolète), il ne voit rien.
+        $user = Auth::guard($portal)->user();
+        if ($user && $user->role === $portal) {
+            $code = $user->courrier_code;
+
+            return in_array($code, $portalCodes, true) ? [[$code], $code] : [[], null];
         }
 
-        if ($userCode && in_array($userCode, $portalCodes, true)) {
-            return [[$userCode], $userCode];
-        }
-
-        // Admin en supervision (ou compte sans code) : vision d'ensemble du portail
+        // Session admin en supervision : vision d'ensemble du portail
         return [$portalCodes, null];
     }
 

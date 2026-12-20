@@ -65,7 +65,13 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="text-center text-muted py-4">Aucun courrier affecté à votre direction.</td></tr>
+                        <tr><td colspan="6" class="text-center text-muted py-4">
+                            @if(empty($codes))
+                                Votre compte n'est rattaché à aucune région ou cellule : contactez l'administrateur pour qu'il renseigne votre rattachement.
+                            @else
+                                Aucun courrier affecté pour le moment.
+                            @endif
+                        </td></tr>
                     @endforelse
                 </tbody>
             </table>

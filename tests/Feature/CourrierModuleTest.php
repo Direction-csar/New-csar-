@@ -382,5 +382,88 @@ class CourrierModuleTest extends TestCase
         $this->assertSame('cloture', $circ->fresh()->statut);
         $this->assertSame('traite', $courrier->fresh()->statut);
     }
+
+    private function circulationPour(string $direction): \App\Models\CourrierCirculation
+    {
+        static $n = 100;
+        $n++;
+        $courrier = Courrier::create([
+            'type' => 'arrivee', 'numero_ordre' => $n, 'numero_reference' => 'CSAR/CE/2026/' . str_pad((string) $n, 4, '0', STR_PAD_LEFT),
+            'date_reception' => '2026-01-10', 'origine' => 'CILSS',
+            'objet' => 'Test ' . $direction, 'statut' => 'en_circulation',
+        ]);
+
+        return $courrier->circulations()->create(['direction' => $direction, 'statut' => 'transmis']);
+    }
+
+    /** Un inspecteur sans rattachement regional ne voit AUCUN courrier (jamais tout le portail). */
+    public function test_inspecteur_sans_region_ne_voit_rien(): void
+    {
+        $ir = $this->makeUser('inspecteur');
+        $circ = $this->circulationPour('IR/DK');
+
+        $this->actingAs($ir, 'inspecteur')->get(route('courrier.inspecteur.index'))
+            ->assertOk()->assertDontSee('CSAR/CE/2026/0101')->assertSee('aucune région ou cellule');
+        $this->actingAs($ir, 'inspecteur')->get(route('courrier.inspecteur.show', $circ->id))->assertNotFound();
+    }
+
+    /** Un code obsolete ou d'un autre portail (ex. cellule sur le portail inspecteur) ne donne aucun acces. */
+    public function test_code_obsolete_ou_autre_portail_ne_voit_rien(): void
+    {
+        $ir = $this->makeUser('inspecteur');
+        $ir->courrier_code = 'CAI';
+        $ir->save();
+        $circ = $this->circulationPour('IR/DK');
+
+        $this->actingAs($ir, 'inspecteur')->get(route('courrier.inspecteur.show', $circ->id))->assertNotFound();
+
+        $cellule = $this->makeUser('cellule');
+        $cellule->courrier_code = 'ANCIEN_CODE';
+        $cellule->save();
+        $circCai = $this->circulationPour('CAI');
+
+        $this->actingAs($cellule, 'cellule')->get(route('courrier.cellule.show', $circCai->id))->assertNotFound();
+    }
+
+    /** L'admin connecte en supervision voit l'ensemble des courriers du portail partage. */
+    public function test_admin_supervision_voit_tout_le_portail_inspecteur(): void
+    {
+        $admin = $this->makeUser('admin');
+        $dk = $this->circulationPour('IR/DK');
+        $th = $this->circulationPour('IR/TH');
+
+        $this->actingAs($admin, 'admin')->get(route('courrier.inspecteur.show', $dk->id))->assertOk();
+        $this->actingAs($admin, 'admin')->get(route('courrier.inspecteur.show', $th->id))->assertOk();
+    }
+
+    /** CPM a son propre portail : le courrier transmis a CPM doit y etre visible. */
+    public function test_cpm_voit_son_courrier_dans_son_portail(): void
+    {
+        $cpm = $this->makeUser('cpm');
+        $circ = $this->circulationPour('CPM');
+        $autre = $this->circulationPour('SG');
+
+        $this->actingAs($cpm, 'cpm')->get(route('courrier.cpm.show', $circ->id))->assertOk();
+        $this->actingAs($cpm, 'cpm')->get(route('courrier.cpm.show', $autre->id))->assertNotFound();
+    }
+
+    /** Le referentiel est coherent : liste, groupes et portails (routes) existent. */
+    public function test_referentiel_destinataires_coherent(): void
+    {
+        $this->assertSame(array_keys(Courrier::DESTINATAIRES), Courrier::DIRECTIONS);
+        $this->assertSame('Kolda', explode(' de ', Courrier::DESTINATAIRES['IR/KD'][0])[1]);
+        $this->assertSame('Kédougou', explode(' de ', Courrier::DESTINATAIRES['IR/KG'][0])[1]);
+
+        foreach (Courrier::DESTINATAIRES as $code => [$label, $groupe, $portail]) {
+            $this->assertArrayHasKey($groupe, Courrier::GROUPES, "groupe inconnu pour {$code}");
+            if ($portail !== null) {
+                $this->assertTrue(\Illuminate\Support\Facades\Route::has("courrier.{$portail}.index"), "pas de portail courrier pour {$code} ({$portail})");
+            }
+        }
+
+        foreach (['AC', 'CPM', 'CCG', 'CI', 'CAI', 'CT/COM', 'CT/J', 'PCA', 'DELEGUE_PERSONNEL', 'SYNDICAT', 'BUREAU_COURRIER'] as $code) {
+            $this->assertContains($code, Courrier::DIRECTIONS, "{$code} (fiche papier) absent du referentiel");
+        }
+    }
 }
 

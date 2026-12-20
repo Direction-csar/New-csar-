@@ -7,64 +7,75 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Comptes de connexion des directions destinataires du courrier.
- * Chaque direction a SON portail (/sg, /ct, /dfc, /dsar) pour accuser
- * réception, traiter et clôturer les courriers que le DG lui transmet.
+ * Comptes de connexion des destinataires du courrier (fiche de circulation).
  *
- * Idempotent : n'écrase jamais le mot de passe d'un compte existant.
+ * - Directions : un portail dédié chacune (/sg, /ct, /dfc, /dsar).
+ * - Cellules, agence et organes : portail partagé /cellule, chaque compte
+ *   est rattaché à SON code (users.courrier_code).
+ * - Inspections régionales : portail /inspecteur, un compte par région.
+ *
+ * Idempotent et NON destructif : un compte existant n'est jamais réactivé
+ * ni changé de rôle, et son mot de passe n'est jamais écrasé. On complète
+ * seulement le rattachement (courrier_code) quand il est vide.
  */
 class DirectionCourrierAccountsSeeder extends Seeder
 {
     public function run(): void
     {
         $accounts = [
-            ['role' => 'sg',   'email' => 'sg@csar.sn',   'name' => 'Secrétariat Général'],
-            ['role' => 'ct',   'email' => 'ct@csar.sn',   'name' => 'Contrôle Technique'],
-            ['role' => 'dfc',  'email' => 'dfc@csar.sn',  'name' => 'Direction Financière et Comptable'],
-            ['role' => 'dsar', 'email' => 'dsar@csar.sn', 'name' => 'Direction Sécurité Alimentaire et Résilience'],
+            ['role' => 'sg',   'email' => 'sg@csar.sn',   'name' => 'Secrétaire Général'],
+            ['role' => 'ct',   'email' => 'ct@csar.sn',   'name' => 'Conseiller Technique'],
+            ['role' => 'dfc',  'email' => 'dfc@csar.sn',  'name' => 'Direction Administrative et Financière'],
+            ['role' => 'dsar', 'email' => 'dsar@csar.sn', 'name' => 'Direction de la Sécurité Alimentaire et de la Résilience'],
         ];
 
-        // Cellules et organes destinataires du courrier (portail partagé /cellule,
-        // chaque compte est rattaché à SON code de la fiche de circulation)
         $cellules = [
-            ['code' => 'CPM', 'email' => 'cpm@csar.sn', 'name' => 'Cellule Passation des Marches'],
-            ['code' => 'CEPSE', 'email' => 'cepse@csar.sn', 'name' => 'CEPSE'],
             ['code' => 'AC', 'email' => 'ac@csar.sn', 'name' => 'Agence Comptable'],
-            ['code' => 'CCG', 'email' => 'ccg@csar.sn', 'name' => 'Controle de Gestion'],
+            ['code' => 'CCG', 'email' => 'ccg@csar.sn', 'name' => 'Cellule de Contrôle de Gestion'],
             ['code' => 'CI', 'email' => 'ci@csar.sn', 'name' => 'Cellule Informatique'],
-            ['code' => 'CT/COM', 'email' => 'ctcom@csar.sn', 'name' => 'Communication'],
-            ['code' => 'COOP_PARTENARIAT', 'email' => 'partenariat@csar.sn', 'name' => 'Cooperation et Partenariats'],
-            ['code' => 'COURRIER_ARCHIVES', 'email' => 'courrier@csar.sn', 'name' => 'Courrier - Archives et Documentation'],
-            ['code' => 'AUDIT_INTERNE', 'email' => 'audit@csar.sn', 'name' => 'Cellule Audit Interne'],
-            ['code' => 'PCA', 'email' => 'pca@csar.sn', 'name' => 'Presidente du Conseil d Administration'],
+            ['code' => 'CAI', 'email' => 'cai@csar.sn', 'name' => "Cellule de l'Audit Interne"],
+            ['code' => 'CT/COM', 'email' => 'ctcom@csar.sn', 'name' => 'Chef de Cellule Communication'],
+            ['code' => 'CT/J', 'email' => 'ctj@csar.sn', 'name' => 'Chef de Cellule Juridique'],
+            ['code' => 'PCA', 'email' => 'pca@csar.sn', 'name' => "Présidente du Conseil d'Administration"],
+            ['code' => 'DELEGUE_PERSONNEL', 'email' => 'delegue.personnel@csar.sn', 'name' => 'Délégué du personnel'],
+            ['code' => 'SYNDICAT', 'email' => 'syndicat@csar.sn', 'name' => 'Syndicat'],
+            ['code' => 'BUREAU_COURRIER', 'email' => 'bureau.courrier@csar.sn', 'name' => 'Bureau courrier'],
         ];
         foreach ($cellules as $cellule) {
             $accounts[] = ['role' => 'cellule', 'email' => $cellule['email'], 'name' => $cellule['name'], 'courrier_code' => $cellule['code']];
         }
 
-        // Inspections régionales : un compte par région (portail /inspecteur)
         $regions = [
             'IR/DK' => 'Dakar', 'IR/TH' => 'Thiès', 'IR/FK' => 'Fatick', 'IR/KL' => 'Kaolack',
-            'IR/KF' => 'Kaffrine', 'IR/TB' => 'Tambacounda', 'IR/KD' => 'Kédougou', 'IR/KG' => 'Kolda',
+            'IR/KF' => 'Kaffrine', 'IR/TB' => 'Tambacounda', 'IR/KD' => 'Kolda', 'IR/KG' => 'Kédougou',
             'IR/ZG' => 'Ziguinchor', 'IR/LG' => 'Louga', 'IR/SL' => 'Saint-Louis', 'IR/MT' => 'Matam',
             'IR/SD' => 'Sédhiou', 'IR/DL' => 'Diourbel',
         ];
         foreach ($regions as $code => $region) {
             $slug = strtolower(str_replace('IR/', 'ir.', $code));
-            $accounts[] = ['role' => 'inspecteur', 'email' => "{$slug}@csar.sn", 'name' => "Inspecteur régional — {$region}", 'courrier_code' => $code];
+            $accounts[] = ['role' => 'inspecteur', 'email' => "{$slug}@csar.sn", 'name' => "Inspecteur régional — {$region}", 'courrier_code' => $code, 'generated_name' => true];
         }
 
         foreach ($accounts as $account) {
             $user = User::where('email', $account['email'])->first();
+
             if ($user) {
-                // Compte existant : on s'assure juste du rôle et de l'activation
-                $user->role = $account['role'];
-                $user->is_active = true;
-                if (isset($account['courrier_code'])) {
+                $changes = [];
+                if (!empty($account['courrier_code']) && empty($user->courrier_code)) {
                     $user->courrier_code = $account['courrier_code'];
+                    $changes[] = 'rattachement complété';
                 }
-                $user->save();
-                $this->command->info("{$account['email']} : existant (rôle vérifié)");
+                // Nom généré par ce seeder (comptes régionaux) : on le garde aligné sur la région
+                if (!empty($account['generated_name']) && str_starts_with((string) $user->name, 'Inspecteur régional — ') && $user->name !== $account['name']) {
+                    $user->name = $account['name'];
+                    $changes[] = 'nom corrigé';
+                }
+                if ($changes) {
+                    $user->save();
+                }
+
+                $note = $user->role === $account['role'] ? '' : " ⚠ rôle actuel « {$user->role} » (attendu « {$account['role']} »), laissé inchangé";
+                $this->command->info("{$account['email']} : existant" . ($changes ? ' (' . implode(', ', $changes) . ')' : '') . $note);
                 continue;
             }
 
