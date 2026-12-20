@@ -27,13 +27,16 @@ class DirectionCourrierAccountsSeeder extends Seeder
         // Cellules et organes destinataires du courrier (portail partagé /cellule,
         // chaque compte est rattaché à SON code de la fiche de circulation)
         $cellules = [
-            ['code' => 'AC', 'email' => 'ac@csar.sn', 'name' => 'AC'],
-            ['code' => 'CCG', 'email' => 'ccg@csar.sn', 'name' => 'CCG'],
-            ['code' => 'CI', 'email' => 'ci@csar.sn', 'name' => 'CI'],
-            ['code' => 'CAI', 'email' => 'cai@csar.sn', 'name' => 'CAI'],
-            ['code' => 'CT/COM', 'email' => 'ctcom@csar.sn', 'name' => 'Chef de Cellule Communication'],
-            ['code' => 'CT/J', 'email' => 'ctj@csar.sn', 'name' => 'CT/J'],
-            ['code' => 'PCA', 'email' => 'pca@csar.sn', 'name' => 'PCA'],
+            ['code' => 'CPM', 'email' => 'cpm@csar.sn', 'name' => 'Cellule Passation des Marches'],
+            ['code' => 'CEPSE', 'email' => 'cepse@csar.sn', 'name' => 'CEPSE'],
+            ['code' => 'AC', 'email' => 'ac@csar.sn', 'name' => 'Agence Comptable'],
+            ['code' => 'CCG', 'email' => 'ccg@csar.sn', 'name' => 'Controle de Gestion'],
+            ['code' => 'CI', 'email' => 'ci@csar.sn', 'name' => 'Cellule Informatique'],
+            ['code' => 'CT/COM', 'email' => 'ctcom@csar.sn', 'name' => 'Communication'],
+            ['code' => 'COOP_PARTENARIAT', 'email' => 'partenariat@csar.sn', 'name' => 'Cooperation et Partenariats'],
+            ['code' => 'COURRIER_ARCHIVES', 'email' => 'courrier@csar.sn', 'name' => 'Courrier - Archives et Documentation'],
+            ['code' => 'AUDIT_INTERNE', 'email' => 'audit@csar.sn', 'name' => 'Cellule Audit Interne'],
+            ['code' => 'PCA', 'email' => 'pca@csar.sn', 'name' => 'Presidente du Conseil d Administration'],
         ];
         foreach ($cellules as $cellule) {
             $accounts[] = ['role' => 'cellule', 'email' => $cellule['email'], 'name' => $cellule['name'], 'courrier_code' => $cellule['code']];
