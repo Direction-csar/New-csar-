@@ -57,7 +57,7 @@
                                 @foreach(array_slice($circulation->instructionsLabels(), 0, 3) as $label)
                                     <span class="badge bg-primary-subtle text-primary border me-1 small">{{ $label }}</span>
                                 @endforeach
-                                @if(count($circulation->instructions ?? []) > 3)<small class="text-muted">…</small>@endif
+                                @if(count($circulation->instructionsLabels()) > 3)<small class="text-muted">…</small>@endif
                             </td>
                             <td><span class="badge bg-light text-dark border">{{ $circulation->statutLabel() }}</span></td>
                             <td>

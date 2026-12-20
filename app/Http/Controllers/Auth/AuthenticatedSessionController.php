@@ -79,7 +79,7 @@ class AuthenticatedSessionController extends Controller
         if ($user->role) {
             switch ($user->role) {
                 case 'admin':
-                    return redirect()->intended('/admin/dashboard');
+                    return redirect()->intended('/admin');
                 case 'dg':
                     return redirect()->intended('/dg/dashboard');
                 case 'responsable':

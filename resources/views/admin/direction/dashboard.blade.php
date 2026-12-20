@@ -50,10 +50,12 @@
         </div>
     </div>
 
+    @if(Route::has('archives.' . $direction . '.index'))
     <div class="mt-4">
         <a href="{{ route('archives.' . $direction . '.index') }}" class="btn btn-primary">
             <i class="fas fa-archive me-2"></i> Accéder aux Archives {{ strtoupper($direction) }}
         </a>
     </div>
+    @endif
 </div>
 @endsection
