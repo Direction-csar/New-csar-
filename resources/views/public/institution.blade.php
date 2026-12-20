@@ -672,7 +672,7 @@ a:hover .inst-tutelle-blue .inst-tutelle-link { color: #2563eb; }
 }
 
 /* CA et SG — jaune/or */
-.inst-box-ca, .inst-box-sg {
+.inst-box-ca, .inst-box-sg, .inst-box-pca {
     background: #f59e0b;
     border-color: #b45309;
     color: #451a03;
