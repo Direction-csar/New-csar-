@@ -51,4 +51,42 @@ return [
     'cell_cpm_desc' => 'Gestion et supervision des procédures d\'achat',
     'cell_ci' => 'Cellule Informatique',
     'cell_ci_desc' => 'Support technique et développement des systèmes',
+
+    // Organigramme — niveaux 1 et 2
+    'org_ca' => 'Conseil d\'Administration (CA)',
+    'org_ca_desc' => 'Organe suprême de gouvernance',
+    'org_pca' => 'Présidente du Conseil d\'Administration (PCA)',
+    'org_pca_desc' => 'Présidence du Conseil d\'Administration',
+
+    'org_cabinet_title' => 'Cabinet du DG',
+    'org_cabinet_sec_part' => 'Secrétaire Particulier',
+    'org_cabinet_chauffeur' => 'Chauffeur',
+    'org_cabinet_ct' => 'Conseiller Technique',
+
+    'org_aide_title' => 'Organes d\'aide à la décision',
+    'org_aide_audit' => 'Cellule de l\'Audit interne',
+    'org_aide_ccg' => 'Cellule Contrôle de Gestion',
+
+    // Organigramme — niveau 3 (SG)
+    'org_dir_title' => 'Directions',
+    'org_dir_dtl' => 'Direction Technique et Logistique (DTL)',
+    'org_dir_dsar' => 'Direction de la Sécurité Alimentaire et de la Résilience (DSAR)',
+    'org_dir_daf' => 'Direction Administrative et Financière (DAF)',
+    'org_dir_drh' => 'Direction des Ressources Humaines (DRH)',
+    'org_dir_dtc' => 'Direction Technique et Commercial (DTC)',
+    'org_dir_ac' => 'Agence Comptable (AC)',
+
+    'org_coord_title' => 'Organes de coordination et d\'appui (sous le SG)',
+    'org_cell_cpm' => 'Cellule Passation des Marchés (CPM)',
+    'org_cell_cepse' => 'CEPSE',
+    'org_cell_ci' => 'Cellule Informatique (CI)',
+    'org_cell_com' => 'Cellule Communication',
+    'org_cell_coop' => 'Coopération et Partenariats',
+    'org_cell_courrier' => 'Courrier - Archives et Documentation',
+    'org_cell_audit' => 'Cellule Audit Interne (CAI)',
+
+    // Organigramme — niveau 4 (inspections régionales)
+    'org_ir_title' => 'Inspections régionales',
+    'org_ir_desc' => '14 inspections couvrant l\'ensemble du territoire sénégalais',
+    'org_ir_regions' => 'Dakar · Thiès · Fatick · Kaolack · Kaffrine · Tambacounda · Kolda · Kédougou · Ziguinchor · Louga · Saint-Louis · Matam · Sédhiou · Diourbel',
 ];

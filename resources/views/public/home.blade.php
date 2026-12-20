@@ -1855,10 +1855,10 @@ document.addEventListener('keydown', function(e) {
         grid-template-columns: 1fr;
     }
 }
-/* Meteo + CSAR EN ACTION grid responsive */
+/* Meteo + CSAR EN ACTION grid responsive — fluide sur tous les écrans */
 .meteo-action-grid {
     display: grid;
-    grid-template-columns: 1fr 320px;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     gap: 1.5rem;
     align-items: start;
 }
@@ -1867,6 +1867,14 @@ document.addEventListener('keydown', function(e) {
         grid-template-columns: 1fr !important;
     }
 }
+@media (max-width: 480px) {
+    .meteo-action-grid { gap: 1rem; }
+}
+
+/* Protection anti-débordement globale sur tous les appareils */
+html, body { overflow-x: hidden; max-width: 100%; }
+.container, .container-fluid { max-width: 100%; padding-left: 16px; padding-right: 16px; }
+img, iframe, video { max-width: 100%; height: auto; display: block; }
 @keyframes pulse-dot {
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.4; transform: scale(0.8); }

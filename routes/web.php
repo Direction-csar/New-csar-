@@ -1868,3 +1868,7 @@ Route::prefix('linkedin')->name('linkedin.')->group(function () {
     Route::post('/refresh', [LinkedInController::class, 'refresh'])->name('refresh');
 });
 
+// ===== Profil utilisateur (tous les connectés, tous les guards) =====
+Route::get('/mon-compte', [App\Http\Controllers\Auth\ProfileController::class, 'show'])->name('profile.show');
+Route::post('/mon-compte/update', [App\Http\Controllers\Auth\ProfileController::class, 'update'])->name('profile.update');
+
