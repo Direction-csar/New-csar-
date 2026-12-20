@@ -38,7 +38,7 @@ class AuthWrapper extends StatefulWidget {
 }
 
 class _AuthWrapperState extends State<AuthWrapper> {
-  static const String appVersion = '2.0.0+3';
+  static const String appVersion = '2.1.0+4';
   bool _slow = false;
   Timer? _timer;
 

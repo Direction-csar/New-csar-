@@ -8,6 +8,7 @@ import '../models/product.dart';
 import '../models/mission.dart';
 import '../models/stock_operation.dart';
 import '../models/app_notification.dart';
+import '../models/aid_ticket.dart';
 import 'database_service.dart';
 
 class ApiService {
@@ -16,6 +17,7 @@ class ApiService {
     defaultValue: 'https://www.csar.sn',
   );
   static const String baseUrl = '$_apiHost/api/warehouse/v1';
+  static const String distributionBaseUrl = '$_apiHost/mobile/v1/distribution';
   static const _storage = FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: false),
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
@@ -277,6 +279,83 @@ class ApiService {
   }
 
   // MISSIONS DE SORTIE (affectées par le DTL)
+  // KITS D'AIDE DES DEMANDEURS (tickets émis par le DTL)
+  static Future<List<AidTicket>> getAidTickets() async {
+    final token = await getToken();
+    final response = await _get(
+      Uri.parse('$baseUrl/aid-tickets'),
+      headers: _headers(token),
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return ((data['data'] as List?) ?? [])
+          .map((e) => AidTicket.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    }
+    throw Exception('Erreur chargement des kits');
+  }
+
+  /// Le magasinier a préparé le kit : il le marque « prêt ».
+  static Future<Map<String, dynamic>> markAidTicketReady(int id) async {
+    final token = await getToken();
+    final response = await _post(
+      Uri.parse('$baseUrl/aid-tickets/$id/ready'),
+      headers: _headers(token),
+    );
+    final body = jsonDecode(response.body);
+    if (response.statusCode == 200) {
+      return {'success': true, 'message': body['message'] ?? 'Kit marqué prêt.'};
+    }
+    return {'success': false, 'message': body['message'] ?? 'Erreur'};
+  }
+
+  /// Annule le marquage « prêt » (erreur de manipulation).
+  static Future<Map<String, dynamic>> unmarkAidTicketReady(int id) async {
+    final token = await getToken();
+    final response = await _post(
+      Uri.parse('$baseUrl/aid-tickets/$id/unready'),
+      headers: _headers(token),
+    );
+    final body = jsonDecode(response.body);
+    if (response.statusCode == 200) {
+      return {'success': true, 'message': body['message'] ?? 'Marquage retiré.'};
+    }
+    return {'success': false, 'message': body['message'] ?? 'Erreur'};
+  }
+
+  // SCAN DE REMISE DU KIT — API distribution (le même jeton Sanctum y est accepté).
+  // Étape 1 : vérification sans effet de bord, renvoie l'aperçu à confirmer.
+  static Future<Map<String, dynamic>> verifyAidTicketScan(String qrToken) async {
+    final token = await getToken();
+    final response = await _post(
+      Uri.parse('$distributionBaseUrl/tickets/$qrToken/verify'),
+      headers: _headers(token),
+    );
+    final body = jsonDecode(response.body);
+    return {
+      'success': body['success'] == true,
+      'message': body['message'] ?? '',
+      'data': body['data'],
+    };
+  }
+
+  // Étape 2 : confirmation de la remise (un seul scan gagnant, côté serveur).
+  static Future<Map<String, dynamic>> collectAidKit(String qrToken, {String? location}) async {
+    final token = await getToken();
+    final response = await _post(
+      Uri.parse('$distributionBaseUrl/tickets/$qrToken/collect'),
+      headers: _headers(token),
+      body: jsonEncode({if (location != null) 'location': location}),
+    );
+    final body = jsonDecode(response.body);
+    return {
+      'success': body['success'] == true,
+      'message': body['message'] ?? '',
+      'data': body['data'],
+    };
+  }
+
   static Future<List<Mission>> getMissions({String? status}) async {
     final token = await getToken();
     final uri = Uri.parse('$baseUrl/missions').replace(

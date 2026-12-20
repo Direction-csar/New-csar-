@@ -133,8 +133,8 @@ Route::get('/telecharger-app', function () {
         ],
         [
             'name' => 'CSAR Magasinier',
-            'role' => 'Gestion des stocks, mouvements et missions DTL',
-            'version' => '2.0.0',
+            'role' => 'Gestion des stocks, mouvements, missions DTL et kits demandeurs',
+            'version' => '2.1.0',
             'files' => ['csar-magasinier.apk', 'csar-warehouse.apk'],
             'route' => 'app.magasinier.download.apk',
             'size' => '≈ 65 Mo',

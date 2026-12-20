@@ -3,6 +3,7 @@ import 'dashboard_screen.dart';
 import 'stock_status_screen.dart';
 import 'operations_screen.dart';
 import 'missions_screen.dart';
+import 'kits_screen.dart';
 import 'movement_history_screen.dart';
 import 'profile_screen.dart';
 
@@ -22,6 +23,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
     _TabDef(StockStatusScreen(), Icons.inventory_2_rounded, Icons.inventory_2_outlined, 'Stocks'),
     _TabDef(OperationsScreen(), Icons.assignment_turned_in_rounded, Icons.assignment_turned_in_outlined, 'Opérations'),
     _TabDef(MissionsScreen(), Icons.local_shipping_outlined, Icons.local_shipping_outlined, 'Missions'),
+    _TabDef(KitsScreen(), Icons.redeem, Icons.redeem_outlined, 'Kits'),
     _TabDef(MovementHistoryScreen(), Icons.history_rounded, Icons.history_outlined, 'Historique'),
     _TabDef(ProfileScreen(), Icons.person_rounded, Icons.person_outline_rounded, 'Profil'),
   ];
