@@ -76,11 +76,11 @@ use App\Http\Controllers\Auth\AdminLoginController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\DGLoginController;
 
-// Routes DSAR (interface dédiée, auth via admin)
+// Ancien portail DSAR legacy : remplace par le vrai portail direction (/dsar).
+// Les anciennes URLs redirigent vers le nouveau portail dedie.
 Route::prefix('Dsar')->group(function () {
-    Route::get('/login', fn () => view('auth.dsar-login'))->name('dsar.login');
-    Route::post('/login', [AdminLoginController::class, 'login'])->name('dsar.login.submit');
-    Route::get('/', fn () => redirect()->route('admin.dashboard'))->name('dsar.dashboard');
+    Route::get('/login', fn () => redirect()->route('dsar.login'))->name('dsar.legacy-login');
+    Route::get('/', fn () => redirect()->route('dsar.login'))->name('dsar.legacy-home');
 });
 
 // Contrôleurs Public
@@ -1553,7 +1553,10 @@ foreach (['cpm', 'dpse', 'dtl', 'sg', 'ct', 'dfc', 'dsar', 'drh'] as $directionS
     }
 
     Route::middleware(["direction:{$directionSlug}"])->group(function () use ($directionSlug) {
-        Route::get("/admin/{$directionSlug}", fn () => app(\App\Http\Controllers\DirectionDashboardController::class)->index($directionSlug))->name($directionSlug === 'dtl' ? 'dtl.portal-dashboard' : "{$directionSlug}.dashboard");
+        // DRH possede deja sa propre route drh.dashboard — ne pas la dupliquer.
+        if ($directionSlug !== 'drh') {
+            Route::get("/admin/{$directionSlug}", fn () => app(\App\Http\Controllers\DirectionDashboardController::class)->index($directionSlug))->name($directionSlug === 'dtl' ? 'dtl.portal-dashboard' : "{$directionSlug}.dashboard");
+        }
 
         // === COURRIER — espace direction (accusé, traitement, compte rendu) ===
         Route::prefix("courrier/{$directionSlug}")->name("courrier.{$directionSlug}.")->group(function () use ($directionSlug) {
