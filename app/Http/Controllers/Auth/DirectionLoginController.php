@@ -23,6 +23,11 @@ class DirectionLoginController extends Controller
         'comptable' => 'Comptabilité des matières',
         'magasinier' => 'Magasin & Gestion des stocks',
         'controle' => 'Gestion du contrôle',
+        'sg' => 'Secrétariat Général',
+        'ct' => 'Contrôle Technique',
+        'dfc' => 'Direction Financière et Comptable',
+        'dsar' => 'Direction de la Sécurité Alimentaire et de la Résilience',
+        'drh' => 'Direction des Ressources Humaines',
     ];
 
     public function showLoginForm(string $direction)

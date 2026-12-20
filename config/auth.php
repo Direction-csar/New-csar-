@@ -88,6 +88,22 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'sg' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'ct' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'dfc' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'dsar' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

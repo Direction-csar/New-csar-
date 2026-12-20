@@ -1542,12 +1542,15 @@ Route::middleware(['direction:drh'])->prefix('archives/drh')->name('archives.drh
 });
 
 // === PORTAILS DEDIES CPM, DPSE, DTL ===
-foreach (['cpm', 'dpse', 'dtl'] as $directionSlug) {
-    Route::prefix($directionSlug)->name("{$directionSlug}.")->group(function () use ($directionSlug) {
-        Route::get('/login', fn () => app(\App\Http\Controllers\Auth\DirectionLoginController::class)->showLoginForm($directionSlug))->name('login');
-        Route::post('/login', fn (\Illuminate\Http\Request $request) => app(\App\Http\Controllers\Auth\DirectionLoginController::class)->login($request, $directionSlug))->name('login.submit');
-        Route::post('/logout', fn (\Illuminate\Http\Request $request) => app(\App\Http\Controllers\Auth\DirectionLoginController::class)->logout($request, $directionSlug))->name('logout');
-    });
+foreach (['cpm', 'dpse', 'dtl', 'sg', 'ct', 'dfc', 'dsar', 'drh'] as $directionSlug) {
+    // DRH possede ses propres routes de connexion (avec 2FA) — ne pas les dupliquer.
+    if ($directionSlug !== 'drh') {
+        Route::prefix($directionSlug)->name("{$directionSlug}.")->group(function () use ($directionSlug) {
+            Route::get('/login', fn () => app(\App\Http\Controllers\Auth\DirectionLoginController::class)->showLoginForm($directionSlug))->name('login');
+            Route::post('/login', fn (\Illuminate\Http\Request $request) => app(\App\Http\Controllers\Auth\DirectionLoginController::class)->login($request, $directionSlug))->name('login.submit');
+            Route::post('/logout', fn (\Illuminate\Http\Request $request) => app(\App\Http\Controllers\Auth\DirectionLoginController::class)->logout($request, $directionSlug))->name('logout');
+        });
+    }
 
     Route::middleware(["direction:{$directionSlug}"])->group(function () use ($directionSlug) {
         Route::get("/admin/{$directionSlug}", fn () => app(\App\Http\Controllers\DirectionDashboardController::class)->index($directionSlug))->name($directionSlug === 'dtl' ? 'dtl.portal-dashboard' : "{$directionSlug}.dashboard");
