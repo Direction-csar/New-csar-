@@ -1542,7 +1542,7 @@ Route::middleware(['direction:drh'])->prefix('archives/drh')->name('archives.drh
 });
 
 // === PORTAILS DEDIES CPM, DPSE, DTL ===
-foreach (['cpm', 'dpse', 'dtl', 'dtc', 'sg', 'ct', 'dfc', 'dsar', 'drh'] as $directionSlug) {
+foreach (['cpm', 'dpse', 'dtl', 'sg', 'ct', 'dfc', 'dsar', 'drh'] as $directionSlug) {
     // DRH possede ses propres routes de connexion (avec 2FA) — ne pas les dupliquer.
     if ($directionSlug !== 'drh') {
         Route::prefix($directionSlug)->name("{$directionSlug}.")->group(function () use ($directionSlug) {

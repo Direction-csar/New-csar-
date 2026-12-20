@@ -28,18 +28,83 @@ return [
     'visit_site' => 'زيارة الموقع',
 
     'org_title' => 'التنظيم الإداري',
-    'org_subtitle' => 'الهيكل التنظيمي لـ CSAR وفق التقرير الاجتماعي 2024',
-    'org_board' => 'مجلس الإدارة',
-    'org_board_desc' => 'هيئة الحوكمة',
-    'org_dg' => 'المديرية العامة',
-    'org_dg_desc' => 'التنسيق العام',
-    'org_sg' => 'الأمانة العامة',
-    'org_sg_desc' => 'الإدارة المركزية',
-    'org_dsar' => 'مديرية الأمن الغذائي والصمود',
-    'org_dfc' => 'المديرية المالية والتعاون',
-    'org_dpse' => 'مديرية التخطيط والرقابة والتقييم',
-    'org_drh' => 'مديرية الموارد البشرية',
-    'org_dtl' => 'المديرية التقنية واللوجستية',
+    'org_subtitle' => 'الهيكل التنظيمي للمفوضية',
+
+    // الهيكل التنظيمي الرسمي — المستويان 1 و 2
+    'org_ca' => 'مجلس الإدارة (CA)',
+    'org_dg' => 'المدير العام (DG)',
+    'org_sg' => 'الأمين العام (SG)',
+
+    'org_cabinet_title' => 'مكتب المدير العام',
+    'org_cabinet_sec_part' => 'السكرتير الخاص',
+    'org_cabinet_chauffeur' => 'السائق',
+    'org_cabinet_ct' => 'المستشار التقني',
+
+    'org_aide_title' => 'هيئات المساعدة على اتخاذ القرار',
+    'org_aide_audit' => 'خلية التدقيق الداخلي',
+    'org_aide_ccg' => 'خلية مراقبة التسيير',
+
+    // هيئات التنسيق والدعم (تحت الأمين العام)
+    'org_coord_title' => 'هيئات التنسيق والدعم',
+    'org_coord_l1' => 'CPM - الخلية القانونية - CEPSE',
+    'org_coord_l2' => 'خلية الإعلام الآلي - الاتصال',
+    'org_coord_l3' => 'التعاون والشراكات',
+    'org_coord_l4' => 'البريد - الأرشيف والتوثيق',
+
+    // المديريات
+    'org_dir_dtl' => 'المديرية التقنية واللوجستية (DTL)',
+    'org_dir_dsar' => 'مديرية الأمن الغذائي والصمود (DSAR)',
+    'org_dir_daf' => 'المديرية الإدارية والمالية (DAF)',
+    'org_dir_drh' => 'مديرية الموارد البشرية (DRH)',
+    'org_dir_ac' => 'وكالة المحاسبة (AC)',
+
+    // الأقسام
+    'org_div_technique' => 'القسم التقني',
+    'org_div_logistique' => 'قسم اللوجستيات',
+    'org_div_securite_alimentaire' => 'قسم الأمن الغذائي',
+    'org_div_resilience' => 'قسم الصمود',
+    'org_div_finances' => 'قسم المالية',
+    'org_div_compta_matieres' => 'قسم محاسبة المواد',
+    'org_div_admin_personnel' => 'قسم إدارة الموظفين',
+    'org_div_gpec' => 'قسم التخطيط الاستباقي للوظائف والكفاءات (GPEC)',
+
+    // المكاتب — DTL
+    'org_bureau_controle_qualite' => 'مكتب مراقبة الجودة',
+    'org_bureau_appui_transformation' => 'مكتب دعم تحويل المنتجات',
+    'org_bureau_gestion_stocks' => 'مكتب إدارة المخزونات',
+    'org_bureau_infra_parc' => 'مكتب البنية التحتية وأسطول السيارات',
+    'org_pool_chauffeurs' => 'مجمع السائقين',
+
+    // المكاتب — DSAR
+    'org_bureau_sim' => 'مكتب SIM',
+    'org_bureau_zap' => 'مكتب المناطق الغذائية والإنذار المبكر',
+    'org_bureau_crises' => 'مكتب إدارة الأزمات',
+    'org_bureau_org_communautaire' => 'مكتب التنظيم المجتمعي',
+    'org_bureau_appui_projets' => 'مكتب دعم المشاريع',
+    'org_bureau_appui_producteurs' => 'مكتب دعم المنتجين',
+
+    // المكاتب — DAF
+    'org_bureau_ops_fin' => 'مكتب العمليات المالية',
+    'org_bureau_ops_budg' => 'مكتب عمليات الميزانية',
+    'org_bureau_matieres_1' => 'مكتب مواد المجموعة الأولى',
+    'org_bureau_matieres_2' => 'مكتب مواد المجموعة الثانية',
+    'org_bureau_marches' => 'مكتب الصفقات',
+    'org_bureau_suivi' => 'مكتب متابعة الالتزامات',
+
+    // المكاتب — DRH
+    'org_bureau_gestion_admin' => 'مكتب التسيير الإداري',
+    'org_bureau_paie' => 'مكتب الأجور',
+    'org_bureau_planif_effectifs' => 'مكتب تخطيط الموظفين',
+    'org_bureau_formation' => 'مكتب التكوين',
+    'org_bureau_affaires_sociales' => 'مكتب الشؤون الاجتماعية',
+
+    // المكاتب — AC
+    'org_bureau_verif' => 'مكتب التحقق ودفع النفقات',
+    'org_bureau_compta' => 'مكتب المحاسبة',
+
+    // المفتشيات الجهوية
+    'org_ir_title' => 'المفتشيات الجهوية',
+    'org_ir_regions' => 'داكار · تييس · فاتيك · كاولاك · كافرين · تامباكوندا · كولدا · كيدوغو · زيغينشور · لوغا · سانت لويس · ماتام · سيدهيو · ديوربل',
 
     'cellules_title' => 'الخلايا المتخصصة',
     'cellules_subtitle' => 'وحدات تقنية متخصصة لكفاءة تشغيل CSAR',

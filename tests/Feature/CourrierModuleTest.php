@@ -342,10 +342,40 @@ class CourrierModuleTest extends TestCase
             'objet' => 'Test cellule', 'statut' => 'en_circulation',
         ]);
         $circCom = $courrier->circulations()->create(['direction' => 'CT/COM', 'statut' => 'transmis']);
+        $circPca = $courrier->circulations()->create(['direction' => 'PCA', 'statut' => 'transmis']);
 
         $this->actingAs($ctcom, 'cellule')
             ->get(route('courrier.cellule.show', $circCom->id))
             ->assertOk();
+
+        $this->actingAs($ctcom, 'cellule')
+            ->get(route('courrier.cellule.show', $circPca->id))
+            ->assertNotFound();
+    }
+
+    /** DTC n'existe pas dans l'organigramme : il ne doit etre ni destinataire ni portail. */
+    public function test_dtc_n_existe_pas(): void
+    {
+        $this->assertNotContains('DTC', Courrier::DIRECTIONS);
+        $this->assertArrayNotHasKey('DTC', Courrier::DESTINATAIRES);
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('dtc.login'));
+        $this->assertArrayNotHasKey('dtc', config('auth.guards'));
+
+        $dg = $this->makeUser('dg');
+        $courrier = Courrier::create([
+            'type' => 'arrivee', 'numero_ordre' => 1, 'numero_reference' => 'CSAR/CE/2026/0001',
+            'date_reception' => '2026-01-10', 'origine' => 'CILSS',
+            'objet' => 'Test DTC', 'statut' => 'en_attente_dg',
+        ]);
+        $this->actingAs($dg, 'dg')->post(route('dg.courrier.transmettre', $courrier->id), ['destinataires' => ['DTC']]);
+        $this->assertSame(0, $courrier->circulations()->count());
+    }
+
+    /** PCA reste un destinataire de la fiche papier (traite par le portail cellule). */
+    public function test_pca_reste_destinataire_courrier(): void
+    {
+        $this->assertContains('PCA', Courrier::DIRECTIONS);
+        $this->assertSame('cellule', Courrier::DESTINATAIRES['PCA'][2]);
     }
 
     /** Le circuit complet fonctionne pour une inspection regionale. */
@@ -456,7 +486,7 @@ class CourrierModuleTest extends TestCase
             }
         }
 
-        foreach (['AC', 'CPM', 'CCG', 'CI', 'CAI', 'CT/COM', 'CT/J', 'DELEGUE_PERSONNEL', 'SYNDICAT', 'BUREAU_COURRIER'] as $code) {
+        foreach (['AC', 'CPM', 'CCG', 'CI', 'CAI', 'CT/COM', 'CT/J', 'PCA', 'DELEGUE_PERSONNEL', 'SYNDICAT', 'BUREAU_COURRIER'] as $code) {
             $this->assertContains($code, Courrier::DIRECTIONS, "{$code} (fiche papier) absent du referentiel");
         }
     }

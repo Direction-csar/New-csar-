@@ -98,92 +98,168 @@
         </div>
     </section>
 
-    {{-- Organigramme du CSAR — conforme à la structure officielle --}}
+        {{-- Organigramme officiel du CSAR --}}
     <section class="inst-section inst-section-green inst-reveal">
-        <div class="container" style="max-width: 1100px;">
+        <div class="container-fluid px-3" style="max-width: 1520px;">
             <h2 class="inst-section-title">{{ __('institution.org_title') }}</h2>
             <p class="inst-section-subtitle">{{ __('institution.org_subtitle') }}</p>
 
-            {{-- Niveau 1 : Conseil d'Administration --}}
-            <div class="inst-level">
-                <div class="inst-box inst-box-ca">
-                    <div class="inst-box-title">{{ __('institution.org_ca') }}</div>
-                    <div class="inst-box-sub">{{ __('institution.org_ca_desc') }}</div>
-                </div>
-                <div class="inst-connector inst-connector-v"></div>
-                <div class="inst-box inst-box-pca">
-                    <div class="inst-box-title">{{ __('institution.org_pca') }}</div>
-                    <div class="inst-box-sub">{{ __('institution.org_pca_desc') }}</div>
-                </div>
+            {{-- NIVEAU 1 : Conseil d'Administration --}}
+            <div class="og-center">
+                <div class="og-box og-green og-topbox">{{ __('institution.org_ca') }}</div>
             </div>
+            <div class="og-line"></div>
 
-            {{-- Niveau 2 : Direction Générale --}}
-            <div class="inst-level">
-                <div class="inst-connector inst-connector-v"></div>
-                <div class="inst-box inst-box-dg">
-                    <div class="inst-box-title">{{ __('institution.org_dg') }}</div>
-                    <div class="inst-box-sub">{{ __('institution.org_dg_desc') }}</div>
+            {{-- NIVEAU 2 : DG, Cabinet a gauche, Organes d'aide a droite --}}
+            <div class="og-dg-row">
+                <div class="og-box og-green og-sidebox">
+                    <div class="og-h">{{ __('institution.org_cabinet_title') }}</div>
+                    <ul class="og-list og-list-light">
+                        <li>{{ __('institution.org_cabinet_sec_part') }}</li>
+                        <li>{{ __('institution.org_cabinet_chauffeur') }}</li>
+                        <li>{{ __('institution.org_cabinet_ct') }}</li>
+                    </ul>
                 </div>
-                <div class="inst-side">
-                    <div class="inst-group">
-                        <div class="inst-group-title">{{ __('institution.org_cabinet_title') }}</div>
-                        <div class="inst-item">{{ __('institution.org_cabinet_sec_part') }}</div>
-                        <div class="inst-item">{{ __('institution.org_cabinet_chauffeur') }}</div>
-                        <div class="inst-item">{{ __('institution.org_cabinet_ct') }}</div>
-                    </div>
-                    <div class="inst-group">
-                        <div class="inst-group-title">{{ __('institution.org_aide_title') }}</div>
-                        <div class="inst-item">{{ __('institution.org_aide_audit') }}</div>
-                        <div class="inst-item">{{ __('institution.org_aide_ccg') }}</div>
+                <div class="og-box og-green og-topbox">{{ __('institution.org_dg') }}</div>
+                <div class="og-box og-light og-sidebox">
+                    <div class="og-h">{{ __('institution.org_aide_title') }}</div>
+                    <div class="og-lines">
+                        <div>{{ __('institution.org_aide_audit') }}</div>
+                        <div>{{ __('institution.org_aide_ccg') }}</div>
                     </div>
                 </div>
             </div>
+            <div class="og-line"></div>
 
-            {{-- Niveau 3 : Secrétaire Général --}}
-            <div class="inst-level">
-                <div class="inst-connector inst-connector-v"></div>
-                <div class="inst-box inst-box-sg">
-                    <div class="inst-box-title">{{ __('institution.org_sg') }}</div>
-                    <div class="inst-box-sub">{{ __('institution.org_sg_desc') }}</div>
-                </div>
-                <div class="inst-side">
-                    <div class="inst-group inst-group-dir">
-                        <div class="inst-group-title">{{ __('institution.org_dir_title') }}</div>
-                        <div class="inst-item inst-item-dir">{{ __('institution.org_dir_dtl') }}</div>
-                        <div class="inst-item inst-item-dir">{{ __('institution.org_dir_dsar') }}</div>
-                        <div class="inst-item inst-item-dir">{{ __('institution.org_dir_daf') }}</div>
-                        <div class="inst-item inst-item-dir">{{ __('institution.org_dir_drh') }}</div>
-                        <div class="inst-item inst-item-dir">{{ __('institution.org_dir_dtc') }}</div>
-                        <div class="inst-item inst-item-dir">{{ __('institution.org_dir_ac') }}</div>
-                    </div>
-                    <div class="inst-group inst-group-cell">
-                        <div class="inst-group-title">{{ __('institution.org_coord_title') }}</div>
-                        <div class="inst-item inst-item-cell">{{ __('institution.org_cell_cpm') }}</div>
-                        <div class="inst-item inst-item-cell">{{ __('institution.org_cell_cepse') }}</div>
-                        <div class="inst-item inst-item-cell">{{ __('institution.org_cell_ci') }}</div>
-                        <div class="inst-item inst-item-cell">{{ __('institution.org_cell_com') }}</div>
-                        <div class="inst-item inst-item-cell">{{ __('institution.org_cell_coop') }}</div>
-                        <div class="inst-item inst-item-cell">{{ __('institution.org_cell_courrier') }}</div>
-                        <div class="inst-item inst-item-cell">{{ __('institution.org_cell_audit') }}</div>
+            {{-- NIVEAU 3 : SG + Organes de coordination et appui --}}
+            <div class="og-sg-row">
+                <div class="og-box og-sg og-topbox">{{ __('institution.org_sg') }}</div>
+                <div class="og-box og-dashed og-sidebox">
+                    <div class="og-h">{{ __('institution.org_coord_title') }}</div>
+                    <div class="og-lines">
+                        <div>{{ __('institution.org_coord_l1') }}</div>
+                        <div>{{ __('institution.org_coord_l2') }}</div>
+                        <div>{{ __('institution.org_coord_l3') }}</div>
+                        <div>{{ __('institution.org_coord_l4') }}</div>
                     </div>
                 </div>
             </div>
+            <div class="og-line"></div>
 
-            {{-- Niveau 4 : Inspections régionales --}}
-            <div class="inst-level">
-                <div class="inst-connector inst-connector-v"></div>
-                <div class="inst-box inst-box-ir">
-                    <div class="inst-box-title">{{ __('institution.org_ir_title') }}</div>
-                    <div class="inst-box-sub">{{ __('institution.org_ir_desc') }}</div>
+            {{-- NIVEAU 4 : les 5 directions --}}
+            <div class="og-dirs">
+                {{-- DTL --}}
+                <div class="og-dir">
+                    <div class="og-dir-head">{{ __('institution.org_dir_dtl') }}</div>
+                    <div class="og-divs">
+                        <div class="og-divcol">
+                            <div class="og-div">{{ __('institution.org_div_technique') }}</div>
+                            <div class="og-bur"><ul class="og-list">
+                                <li>{{ __('institution.org_bureau_controle_qualite') }}</li>
+                                <li>{{ __('institution.org_bureau_appui_transformation') }}</li>
+                            </ul></div>
+                        </div>
+                        <div class="og-divcol">
+                            <div class="og-div">{{ __('institution.org_div_logistique') }}</div>
+                            <div class="og-bur"><ul class="og-list">
+                                <li>{{ __('institution.org_bureau_gestion_stocks') }}</li>
+                                <li>{{ __('institution.org_bureau_infra_parc') }}</li>
+                            </ul></div>
+                        </div>
+                    </div>
+                    <div class="og-special">{{ __('institution.org_pool_chauffeurs') }}</div>
                 </div>
-                <div class="inst-regions">
-                    {{ __('institution.org_ir_regions') }}
+
+                {{-- DSAR --}}
+                <div class="og-dir">
+                    <div class="og-dir-head">{{ __('institution.org_dir_dsar') }}</div>
+                    <div class="og-divs">
+                        <div class="og-divcol">
+                            <div class="og-div">{{ __('institution.org_div_securite_alimentaire') }}</div>
+                            <div class="og-bur"><ul class="og-list">
+                                <li>{{ __('institution.org_bureau_sim') }}</li>
+                                <li>{{ __('institution.org_bureau_zap') }}</li>
+                                <li>{{ __('institution.org_bureau_crises') }}</li>
+                            </ul></div>
+                        </div>
+                        <div class="og-divcol">
+                            <div class="og-div">{{ __('institution.org_div_resilience') }}</div>
+                            <div class="og-bur"><ul class="og-list">
+                                <li>{{ __('institution.org_bureau_org_communautaire') }}</li>
+                                <li>{{ __('institution.org_bureau_appui_projets') }}</li>
+                                <li>{{ __('institution.org_bureau_appui_producteurs') }}</li>
+                            </ul></div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- DAF --}}
+                <div class="og-dir">
+                    <div class="og-dir-head">{{ __('institution.org_dir_daf') }}</div>
+                    <div class="og-divs">
+                        <div class="og-divcol">
+                            <div class="og-div">{{ __('institution.org_div_finances') }}</div>
+                            <div class="og-bur"><ul class="og-list">
+                                <li>{{ __('institution.org_bureau_ops_fin') }}</li>
+                                <li>{{ __('institution.org_bureau_ops_budg') }}</li>
+                            </ul></div>
+                        </div>
+                        <div class="og-divcol">
+                            <div class="og-div">{{ __('institution.org_div_compta_matieres') }}</div>
+                            <div class="og-bur"><ul class="og-list">
+                                <li>{{ __('institution.org_bureau_matieres_1') }}</li>
+                                <li>{{ __('institution.org_bureau_matieres_2') }}</li>
+                            </ul></div>
+                        </div>
+                    </div>
+                    <div class="og-special-row">
+                        <div class="og-special">{{ __('institution.org_bureau_marches') }}</div>
+                        <div class="og-special">{{ __('institution.org_bureau_suivi') }}</div>
+                    </div>
+                </div>
+
+                {{-- DRH --}}
+                <div class="og-dir">
+                    <div class="og-dir-head">{{ __('institution.org_dir_drh') }}</div>
+                    <div class="og-divs">
+                        <div class="og-divcol">
+                            <div class="og-div">{{ __('institution.org_div_admin_personnel') }}</div>
+                            <div class="og-bur"><ul class="og-list">
+                                <li>{{ __('institution.org_bureau_gestion_admin') }}</li>
+                                <li>{{ __('institution.org_bureau_paie') }}</li>
+                            </ul></div>
+                        </div>
+                        <div class="og-divcol">
+                            <div class="og-div">{{ __('institution.org_div_gpec') }}</div>
+                            <div class="og-bur"><ul class="og-list">
+                                <li>{{ __('institution.org_bureau_planif_effectifs') }}</li>
+                                <li>{{ __('institution.org_bureau_formation') }}</li>
+                                <li>{{ __('institution.org_bureau_affaires_sociales') }}</li>
+                            </ul></div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- AC --}}
+                <div class="og-dir">
+                    <div class="og-dir-head">{{ __('institution.org_dir_ac') }}</div>
+                    <div class="og-divs">
+                        <div class="og-bur og-ac-bur">{{ __('institution.org_bureau_verif') }}</div>
+                        <div class="og-bur og-ac-bur">{{ __('institution.org_bureau_compta') }}</div>
+                    </div>
                 </div>
             </div>
+            <div class="og-line"></div>
+
+            {{-- NIVEAU 5 : Inspections regionales --}}
+            <div class="og-center">
+                <div class="og-ir">{{ __('institution.org_ir_title') }}</div>
+            </div>
+            <div class="og-regions">{{ __('institution.org_ir_regions') }}</div>
         </div>
     </section>
 
-    {{-- Cellules spécialisées — unités techniques (détail) --}}
+{{-- Cellules spécialisées — unités techniques (détail) --}}
     <section class="inst-section inst-section-light inst-reveal">
         <div class="container" style="max-width: 1000px;">
             <h2 class="inst-section-title inst-section-title-green">{{ __('institution.cellules_title') }}</h2>
@@ -632,164 +708,38 @@ a:hover .inst-tutelle-blue .inst-tutelle-link { color: #2563eb; }
     .inst-org-card, .inst-cellule-card { opacity: 1; transform: none; }
 }
 
-/* ===== Organigramme CSAR — lisible, aligné, responsive ===== */
-.inst-level {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    position: relative;
-    margin: 22px 0;
-    flex-wrap: wrap;
-}
-
-/* Connecteur vertical entre les niveaux */
-.inst-connector-v {
-    width: 2px;
-    height: 26px;
-    background: #16a34a;
-    flex-shrink: 0;
-}
-
-/* Boîtes principales (CA, DG, SG, IR) */
-.inst-box {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    padding: 14px 18px;
-    border-radius: 14px;
-    color: #fff;
-    font-weight: 700;
-    font-size: 0.95rem;
-    line-height: 1.35;
-    text-align: center;
-    min-width: 150px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-    border: 2px solid;
-    white-space: normal;
-    word-wrap: break-word;
-}
-
-/* CA et SG — jaune/or */
-.inst-box-ca, .inst-box-sg, .inst-box-pca {
-    background: #f59e0b;
-    border-color: #b45309;
-    color: #451a03;
-}
-
-/* DG — vert */
-.inst-box-dg {
-    background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-    border-color: #15803d;
-}
-
-/* IR — bleu */
-.inst-box-ir {
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-    border-color: #1d4ed8;
-}
-
-.inst-box-title {
-    font-size: 0.98rem;
-    letter-spacing: 0.01em;
-}
-.inst-box-sub {
-    font-size: 0.72rem;
-    font-weight: 500;
-    opacity: 0.9;
-    margin-top: 2px;
-}
-
-/* Côtés (cabinet, aide, directions, cellules) */
-.inst-side {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    align-items: flex-start;
-}
-
-.inst-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.inst-group-title {
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: #374151;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    margin-bottom: 4px;
-    padding-left: 6px;
-    border-left: 3px solid #16a34a;
-}
-
-.inst-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 10px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    white-space: normal;
-    word-wrap: break-word;
-    line-height: 1.3;
-    border: 1px solid;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
-}
-
-/* Items directions — vert */
-.inst-item-dir {
-    background: #ecfdf5;
-    border-color: #16a34a;
-    color: #14532d;
-}
-
-/* Items cellules — bleu */
-.inst-item-cell {
-    background: #eff6ff;
-    border-color: #2563eb;
-    color: #1e3a8a;
-}
-
-/* Régions d'inspection */
-.inst-regions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 14px;
-    justify-content: center;
-    margin-top: 10px;
-}
-.inst-regions > * {
-    background: #f1f5f9;
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    padding: 6px 14px;
-    font-size: 0.82rem;
-    color: #1f2937;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-/* Responsive */
-@media (max-width: 992px) {
-    .inst-level { gap: 12px; margin: 16px 0; }
-    .inst-box { min-width: 130px; padding: 12px 14px; font-size: 0.88rem; }
-    .inst-box-title { font-size: 0.9rem; }
-    .inst-item { font-size: 0.78rem; padding: 5px 10px; }
-    .inst-regions > * { font-size: 0.78rem; padding: 5px 10px; }
-}
+/* ===== Organigramme officiel du CSAR ===== */
+.og-center { display: flex; justify-content: center; }
+.og-line { width: 2px; height: 22px; background: #2e7d32; margin: 8px auto; }
+.og-box { border-radius: 10px; padding: 10px 16px; text-align: center; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+.og-green { background: #2f9e44; color: #fff; border: 2px solid #1b5e20; }
+.og-light { background: #f1f8f1; border: 2px solid #2e7d32; color: #14532d; }
+.og-topbox { font-size: 1.02rem; min-width: 280px; line-height: 1.3; }
+.og-dg-row { display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap; }
+.og-sg-row { display: flex; align-items: flex-start; justify-content: center; gap: 22px; flex-wrap: wrap; }
+.og-sg { background: #ffc629; border: 2px solid #d99e00; color: #3a2c00; }
+.og-dashed { background: #f4faf2; border: 2px dashed #1b5e20; color: #14532d; }
+.og-sidebox { max-width: 320px; text-align: left; font-weight: 500; }
+.og-h { font-weight: 800; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px; text-align: center; }
+.og-list { margin: 0; padding-inline-start: 18px; font-size: 0.82rem; line-height: 1.55; }
+.og-list-light { color: #fff; }
+.og-lines { font-size: 0.84rem; line-height: 1.6; text-align: center; }
+.og-dirs { display: grid; grid-template-columns: repeat(auto-fit, minmax(272px, 1fr)); gap: 16px; align-items: start; }
+.og-dir { display: flex; flex-direction: column; gap: 10px; }
+.og-dir-head { background: #e3f2e5; border: 2px solid #43a047; color: #14532d; border-radius: 10px; padding: 9px 10px; font-weight: 700; font-size: 0.9rem; text-align: center; line-height: 1.3; }
+.og-divs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.og-divcol { display: flex; flex-direction: column; gap: 6px; }
+.og-div { background: #1b5e20; border: 2px solid #ffc629; color: #fff; border-radius: 8px; padding: 7px 6px; font-size: 0.76rem; font-weight: 700; text-align: center; line-height: 1.25; }
+.og-bur { background: #fff; border: 1.5px solid #43a047; border-radius: 8px; padding: 7px 8px; height: 100%; }
+.og-bur .og-list { font-size: 0.74rem; line-height: 1.5; color: #1f2937; }
+.og-ac-bur { font-size: 0.78rem; font-weight: 700; color: #14532d; text-align: center; display: flex; align-items: center; justify-content: center; min-height: 56px; line-height: 1.3; }
+.og-special { background: #fff; border: 2px solid #1b5e20; border-radius: 8px; padding: 7px 10px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; color: #14532d; text-align: center; }
+.og-special-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.og-ir { background: #e3f2e5; border: 2px solid #43a047; color: #14532d; border-radius: 10px; padding: 10px 30px; font-weight: 700; font-size: 1rem; width: min(560px, 92%); text-align: center; }
+.og-regions { text-align: center; font-size: 0.8rem; color: #374151; margin-top: 10px; line-height: 1.9; }
 @media (max-width: 640px) {
-    .inst-level { flex-direction: column; align-items: stretch; gap: 14px; }
-    .inst-side { align-items: center; }
-    .inst-group { width: 100%; }
-    .inst-item { text-align: center; justify-content: center; width: 100%; }
-    .inst-box { min-width: auto; width: 100%; max-width: 260px; }
-    .inst-regions { justify-content: center; }
-    .inst-regions > * { width: 45%; text-align: center; }
+    .og-topbox { min-width: 0; width: 100%; }
+    .og-sidebox { max-width: none; width: 100%; }
 }
 </style>
 

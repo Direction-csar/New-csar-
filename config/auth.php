@@ -104,10 +104,6 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
-        'dtc' => [
-            'driver' => 'session',
-            'provider' => 'users',
-        ],
         'cellule' => [
             'driver' => 'session',
             'provider' => 'users',
