@@ -107,6 +107,19 @@
                                 <div class="form-text small">Le magasinier ne pourra gérer que ce magasin.</div>
                             </div>
 
+                            <div class="mb-3" id="courrier_region_group" style="display: none;">
+                                <label for="courrier_code" class="form-label small fw-bold">Région d'inspection (courrier) *</label>
+                                <select class="form-select form-select-sm" id="courrier_code" name="courrier_code">
+                                    <option value="">Sélectionner une région</option>
+                                    @foreach (\App\Models\Courrier::DESTINATAIRES as $code => $dest)
+                                        @if ($dest[1] === 'inspections')
+                                            <option value="{{ $code }}" {{ old('courrier_code') == $code ? 'selected' : '' }}>{{ $code }} — {{ $dest[0] }}</option>
+                                        @endif
+                                    @endforeach
+                                </select>
+                                <div class="form-text small">L'inspecteur recevra dans son portail les courriers que le DG transmet à son inspection régionale (IR/xx).</div>
+                            </div>
+
                             <div class="mb-3">
                                 <label for="status" class="form-label small fw-bold">Statut *</label>
                                 <select class="form-select form-select-sm" id="status" name="status" required>
@@ -171,6 +184,15 @@
             group.style.display = 'none';
             select.removeAttribute('required');
             select.value = '';
+        }
+        const regionGroup = document.getElementById('courrier_region_group');
+        const regionSelect = document.getElementById('courrier_code');
+        if (role === 'inspecteur') {
+            regionGroup.style.display = 'block';
+            regionSelect.setAttribute('required', 'required');
+        } else {
+            regionGroup.style.display = 'none';
+            regionSelect.removeAttribute('required');
         }
     }
     document.addEventListener('DOMContentLoaded', toggleWarehouse);

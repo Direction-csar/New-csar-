@@ -107,6 +107,7 @@ class UserController extends Controller
             'status' => 'required|string|in:actif,inactif',
             'password' => 'required|string|min:8|confirmed',
             'warehouse_id' => 'required_if:role,magasinier|nullable|exists:warehouses,id',
+            'courrier_code' => 'required_if:role,inspecteur|nullable|string|in:' . implode(',', \App\Models\Courrier::codesForPortal('inspecteur')),
         ]);
 
         try {
@@ -122,6 +123,7 @@ class UserController extends Controller
             ]);
             $user->role = $request->role;
             $user->role_id = $this->getRoleIdFromRoleName($request->role);
+            $user->courrier_code = $request->role === 'inspecteur' ? $request->courrier_code : null;
             $user->save();
 
             // Assigner le magasinier au magasin via la relation (warehouse_id)
@@ -192,7 +194,8 @@ class UserController extends Controller
             'email' => 'required|email|max:255|unique:users,email,' . $id,
             'phone' => 'required|string|max:20',
             'role' => 'required|string|in:admin,dg,drh,entrepot,responsable,agent,magasinier,distributeur,scanner,dtl,cpm,dpse,inspecteur,comptable,superviseur,ctc,sim_admin,assistant_dg',
-            'status' => 'required|string|in:actif,inactif'
+            'status' => 'required|string|in:actif,inactif',
+            'courrier_code' => 'required_if:role,inspecteur|nullable|string|in:' . implode(',', \App\Models\Courrier::codesForPortal('inspecteur')),
         ]);
 
         try {
@@ -208,6 +211,7 @@ class UserController extends Controller
             ]);
             $user->role = $request->role;
             $user->role_id = $this->getRoleIdFromRoleName($request->role);
+            $user->courrier_code = $request->role === 'inspecteur' ? $request->courrier_code : null;
             $user->save();
 
             // Créer une notification
