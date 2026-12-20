@@ -140,21 +140,32 @@
                                 <label class="form-label fw-semibold">Destinataires <span class="text-danger">*</span></label>
                                 <small class="text-muted d-block mb-1">Un même courrier peut être transmis à plusieurs directions — chacune aura son suivi indépendant.</small>
                                 @php $dejaTransmis = $courrier->circulations->pluck('direction')->all(); @endphp
-                                <div class="row">
-                                    @foreach($directions as $dir)
-                                        <div class="col-6">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" name="destinataires[]"
-                                                       value="{{ $dir }}" id="dest_{{ $dir }}"
-                                                       {{ in_array($dir, $dejaTransmis) ? 'disabled' : '' }}>
-                                                <label class="form-check-label" for="dest_{{ $dir }}">
-                                                    {{ $dir }}
-                                                    @if(in_array($dir, $dejaTransmis))<small class="text-muted">(déjà transmis)</small>@endif
-                                                </label>
-                                            </div>
+                                {{-- Grille reproduisant la fiche de circulation papier : directions, cellules, inspections régionales, autres --}}
+                                @foreach(\App\Models\Courrier::GROUPES as $groupe => $groupeLabel)
+                                    <div class="mb-2">
+                                        <small class="fw-bold text-uppercase text-muted" style="font-size:.7rem">{{ $groupeLabel }}</small>
+                                        <div class="row g-0 border rounded">
+                                            @foreach(\App\Models\Courrier::DESTINATAIRES as $code => $dest)
+                                                @if($dest[1] === $groupe && $dest[2] !== null || $dest[1] === $groupe && $code === 'DGCSAR')
+                                                    <div class="{{ $groupe === 'inspections' ? 'col-4' : 'col-6' }} border-bottom">
+                                                        <div class="form-check py-1 px-1" style="margin-left:.2rem">
+                                                            <input class="form-check-input" type="checkbox" name="destinataires[]"
+                                                                   value="{{ $code }}" id="dest_{{ str_replace('/', '_', $code) }}"
+                                                                   {{ in_array($code, $dejaTransmis) ? 'disabled' : '' }}>
+                                                            <label class="form-check-label" for="dest_{{ str_replace('/', '_', $code) }}" style="font-size:.82rem" title="{{ $dest[0] }}">
+                                                                <strong>{{ $code }}</strong>
+                                                                @if($groupe !== 'inspections' && $dest[0] !== $code)
+                                                                    <small class="text-muted d-block" style="font-size:.68rem;line-height:1.1">{{ $dest[0] }}</small>
+                                                                @endif
+                                                                @if(in_array($code, $dejaTransmis))<small class="text-success">✓ transmis</small>@endif
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                @endif
+                                            @endforeach
                                         </div>
-                                    @endforeach
-                                </div>
+                                    </div>
+                                @endforeach
                             </div>
 
                             <div class="mb-3">

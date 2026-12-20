@@ -24,12 +24,42 @@ class DirectionCourrierAccountsSeeder extends Seeder
             ['role' => 'dsar', 'email' => 'dsar@csar.sn', 'name' => 'Direction Sécurité Alimentaire et Résilience'],
         ];
 
+        // Cellules et organes destinataires du courrier (portail partagé /cellule,
+        // chaque compte est rattaché à SON code de la fiche de circulation)
+        $cellules = [
+            ['code' => 'AC', 'email' => 'ac@csar.sn', 'name' => 'AC'],
+            ['code' => 'CCG', 'email' => 'ccg@csar.sn', 'name' => 'CCG'],
+            ['code' => 'CI', 'email' => 'ci@csar.sn', 'name' => 'CI'],
+            ['code' => 'CAI', 'email' => 'cai@csar.sn', 'name' => 'CAI'],
+            ['code' => 'CT/COM', 'email' => 'ctcom@csar.sn', 'name' => 'Chef de Cellule Communication'],
+            ['code' => 'CT/J', 'email' => 'ctj@csar.sn', 'name' => 'CT/J'],
+            ['code' => 'PCA', 'email' => 'pca@csar.sn', 'name' => 'PCA'],
+        ];
+        foreach ($cellules as $cellule) {
+            $accounts[] = ['role' => 'cellule', 'email' => $cellule['email'], 'name' => $cellule['name'], 'courrier_code' => $cellule['code']];
+        }
+
+        // Inspections régionales : un compte par région (portail /inspecteur)
+        $regions = [
+            'IR/DK' => 'Dakar', 'IR/TH' => 'Thiès', 'IR/FK' => 'Fatick', 'IR/KL' => 'Kaolack',
+            'IR/KF' => 'Kaffrine', 'IR/TB' => 'Tambacounda', 'IR/KD' => 'Kédougou', 'IR/KG' => 'Kolda',
+            'IR/ZG' => 'Ziguinchor', 'IR/LG' => 'Louga', 'IR/SL' => 'Saint-Louis', 'IR/MT' => 'Matam',
+            'IR/SD' => 'Sédhiou', 'IR/DL' => 'Diourbel',
+        ];
+        foreach ($regions as $code => $region) {
+            $slug = strtolower(str_replace('IR/', 'ir.', $code));
+            $accounts[] = ['role' => 'inspecteur', 'email' => "{$slug}@csar.sn", 'name' => "Inspecteur régional — {$region}", 'courrier_code' => $code];
+        }
+
         foreach ($accounts as $account) {
             $user = User::where('email', $account['email'])->first();
             if ($user) {
                 // Compte existant : on s'assure juste du rôle et de l'activation
                 $user->role = $account['role'];
                 $user->is_active = true;
+                if (isset($account['courrier_code'])) {
+                    $user->courrier_code = $account['courrier_code'];
+                }
                 $user->save();
                 $this->command->info("{$account['email']} : existant (rôle vérifié)");
                 continue;
@@ -43,6 +73,9 @@ class DirectionCourrierAccountsSeeder extends Seeder
                 'email_verified_at' => now(),
             ]);
             $user->role = $account['role'];
+            if (isset($account['courrier_code'])) {
+                $user->courrier_code = $account['courrier_code'];
+            }
             $user->save();
             $this->command->info("{$account['email']} : créé (mot de passe initial : Csar2026!)");
         }

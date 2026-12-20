@@ -1583,6 +1583,31 @@ foreach (['cpm', 'dpse', 'dtl', 'sg', 'ct', 'dfc', 'dsar', 'drh'] as $directionS
     });
 }
 
+// === PORTAIL CELLULE : courrier pour les cellules et organes (AC, CCG, CI, CAI, CT/COM, CT/J, PCA, ...) ===
+Route::prefix('cellule')->name('cellule.')->group(function () {
+    Route::get('/login', fn () => app(\App\Http\Controllers\Auth\DirectionLoginController::class)->showLoginForm('cellule'))->name('login');
+    Route::post('/login', fn (\Illuminate\Http\Request $request) => app(\App\Http\Controllers\Auth\DirectionLoginController::class)->login($request, 'cellule'))->name('login.submit');
+    Route::post('/logout', fn (\Illuminate\Http\Request $request) => app(\App\Http\Controllers\Auth\DirectionLoginController::class)->logout($request, 'cellule'))->name('logout');
+});
+
+Route::middleware(['direction:cellule'])->group(function () {
+    Route::get('/admin/cellule', fn () => app(\App\Http\Controllers\DirectionDashboardController::class)->index('cellule'))->name('cellule.dashboard');
+
+    Route::prefix('courrier/cellule')->name('courrier.cellule.')->group(function () {
+        $ctrl = \App\Http\Controllers\DirectionCourrierController::class;
+        Route::get('/', fn () => app($ctrl)->index('cellule'))->name('index');
+        Route::get('/{circulationId}', fn ($circulationId) => app($ctrl)->show('cellule', $circulationId))->name('show');
+        Route::post('/{circulationId}/accuser', fn ($circulationId) => app($ctrl)->accuserReception('cellule', $circulationId))->name('accuser');
+        Route::post('/{circulationId}/demarrer', fn ($circulationId) => app($ctrl)->demarrer('cellule', $circulationId))->name('demarrer');
+        Route::post('/{circulationId}/repondre', fn (\Illuminate\Http\Request $request, $circulationId) => app($ctrl)->repondre($request, 'cellule', $circulationId))->name('repondre');
+        Route::post('/{circulationId}/difficulte', fn (\Illuminate\Http\Request $request, $circulationId) => app($ctrl)->signalerDifficulte($request, 'cellule', $circulationId))->name('difficulte');
+        Route::post('/{circulationId}/reprendre', fn ($circulationId) => app($ctrl)->reprendre('cellule', $circulationId))->name('reprendre');
+        Route::post('/{circulationId}/cloturer', fn ($circulationId) => app($ctrl)->cloturer('cellule', $circulationId))->name('cloturer');
+        Route::get('/{circulationId}/document', fn ($circulationId) => app($ctrl)->document('cellule', $circulationId))->name('document');
+        Route::get('/{circulationId}/reponse-document', fn ($circulationId) => app($ctrl)->reponseDocument('cellule', $circulationId))->name('reponse-document');
+    });
+});
+
 // === PORTAIL DTL : DOSSIERS TRANSMI & MISSIONS ===
 Route::middleware(['direction:dtl'])->prefix('dtl')->name('dtl.')->group(function () {
     Route::get('/', [\App\Http\Controllers\Dtl\StockDashboardController::class, 'index'])->name('dashboard');
@@ -1770,6 +1795,21 @@ Route::middleware(['direction:inspecteur'])->prefix('inspecteur')->name('inspect
     Route::get('/notifications/{id}/open', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notifications/{id}/mark-read', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'markAsRead'])->name('notifications.mark-read');
     Route::post('/notifications/mark-all-read', [\App\Http\Controllers\StockOperations\PortalNotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-read');
+});
+
+// === COURRIER — inspections régionales (IR/xx) : chaque inspecteur voit les courriers de sa région ===
+Route::middleware(['direction:inspecteur'])->prefix('courrier/inspecteur')->name('courrier.inspecteur.')->group(function () {
+    $ctrl = \App\Http\Controllers\DirectionCourrierController::class;
+    Route::get('/', fn () => app($ctrl)->index('inspecteur'))->name('index');
+    Route::get('/{circulationId}', fn ($circulationId) => app($ctrl)->show('inspecteur', $circulationId))->name('show');
+    Route::post('/{circulationId}/accuser', fn ($circulationId) => app($ctrl)->accuserReception('inspecteur', $circulationId))->name('accuser');
+    Route::post('/{circulationId}/demarrer', fn ($circulationId) => app($ctrl)->demarrer('inspecteur', $circulationId))->name('demarrer');
+    Route::post('/{circulationId}/repondre', fn (\Illuminate\Http\Request $request, $circulationId) => app($ctrl)->repondre($request, 'inspecteur', $circulationId))->name('repondre');
+    Route::post('/{circulationId}/difficulte', fn (\Illuminate\Http\Request $request, $circulationId) => app($ctrl)->signalerDifficulte($request, 'inspecteur', $circulationId))->name('difficulte');
+    Route::post('/{circulationId}/reprendre', fn ($circulationId) => app($ctrl)->reprendre('inspecteur', $circulationId))->name('reprendre');
+    Route::post('/{circulationId}/cloturer', fn ($circulationId) => app($ctrl)->cloturer('inspecteur', $circulationId))->name('cloturer');
+    Route::get('/{circulationId}/document', fn ($circulationId) => app($ctrl)->document('inspecteur', $circulationId))->name('document');
+    Route::get('/{circulationId}/reponse-document', fn ($circulationId) => app($ctrl)->reponseDocument('inspecteur', $circulationId))->name('reponse-document');
 });
 
 // === MODULE GESTION DU CONTRÔLE — centralisation nationale (consultation & reporting) ===

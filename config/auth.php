@@ -104,6 +104,10 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'cellule' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

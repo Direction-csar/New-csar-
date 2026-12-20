@@ -141,7 +141,7 @@ class CourrierModuleTest extends TestCase
         ]);
 
         $response = $this->actingAs($dg, 'dg')->post(route('dg.courrier.transmettre', $courrier->id), [
-            'destinataires' => ['DTL', 'DRH', 'DPSE'],
+            'destinataires' => ['DTL', 'DRH', 'CCPSE'],
             'instructions' => ['a_traiter', 'pour_exploitation'],
             'instructions_particulieres' => 'Traiter en priorité avant fin du mois',
             'urgence' => '1',
@@ -283,4 +283,104 @@ class CourrierModuleTest extends TestCase
         $this->assertSoftDeleted('courriers', ['id' => $courrier->id]);
         $this->assertNotNull(Courrier::withTrashed()->find($courrier->id));
     }
+
+    /** Le DG peut transmettre a une inspection regionale et une cellule. */
+    public function test_dg_transmet_a_inspection_et_cellule(): void
+    {
+        $dg = $this->makeUser('dg');
+        $courrier = Courrier::create([
+            'type' => 'arrivee', 'numero_ordre' => 1, 'numero_reference' => 'CSAR/CE/2026/0001',
+            'date_reception' => '2026-01-10', 'origine' => 'CILSS',
+            'objet' => 'Invitation atelier SIM', 'statut' => 'en_attente_dg',
+        ]);
+
+        $response = $this->actingAs($dg, 'dg')->post(route('dg.courrier.transmettre', $courrier->id), [
+            'destinataires' => ['SG', 'CT', 'DSAR', 'DRH', 'IR/DK', 'CT/COM'],
+            'instructions' => ['pour_information'],
+        ]);
+
+        $response->assertRedirect();
+        $this->assertSame(6, $courrier->circulations()->count());
+        $this->assertNotNull($courrier->circulations()->where('direction', 'IR/DK')->first());
+        $this->assertNotNull($courrier->circulations()->where('direction', 'CT/COM')->first());
+    }
+
+    /** Un inspecteur regional ne voit que les courriers de SA region. */
+    public function test_inspecteur_ne_voit_que_sa_region(): void
+    {
+        $irDk = $this->makeUser('inspecteur');
+        $irDk->courrier_code = 'IR/DK';
+        $irDk->save();
+
+        $courrier = Courrier::create([
+            'type' => 'arrivee', 'numero_ordre' => 1, 'numero_reference' => 'CSAR/CE/2026/0001',
+            'date_reception' => '2026-01-10', 'origine' => 'CILSS',
+            'objet' => 'Test IR', 'statut' => 'en_circulation',
+        ]);
+        $circDk = $courrier->circulations()->create(['direction' => 'IR/DK', 'statut' => 'transmis']);
+        $circTh = $courrier->circulations()->create(['direction' => 'IR/TH', 'statut' => 'transmis']);
+
+        $this->actingAs($irDk, 'inspecteur')
+            ->get(route('courrier.inspecteur.show', $circDk->id))
+            ->assertOk();
+
+        $this->actingAs($irDk, 'inspecteur')
+            ->get(route('courrier.inspecteur.show', $circTh->id))
+            ->assertNotFound();
+    }
+
+    /** Une cellule ne voit que les courriers de SON code. */
+    public function test_cellule_ne_voit_que_son_code(): void
+    {
+        $ctcom = $this->makeUser('cellule');
+        $ctcom->courrier_code = 'CT/COM';
+        $ctcom->save();
+
+        $courrier = Courrier::create([
+            'type' => 'arrivee', 'numero_ordre' => 1, 'numero_reference' => 'CSAR/CE/2026/0001',
+            'date_reception' => '2026-01-10', 'origine' => 'CILSS',
+            'objet' => 'Test cellule', 'statut' => 'en_circulation',
+        ]);
+        $circCom = $courrier->circulations()->create(['direction' => 'CT/COM', 'statut' => 'transmis']);
+        $circPca = $courrier->circulations()->create(['direction' => 'PCA', 'statut' => 'transmis']);
+
+        $this->actingAs($ctcom, 'cellule')
+            ->get(route('courrier.cellule.show', $circCom->id))
+            ->assertOk();
+
+        $this->actingAs($ctcom, 'cellule')
+            ->get(route('courrier.cellule.show', $circPca->id))
+            ->assertNotFound();
+    }
+
+    /** Le circuit complet fonctionne pour une inspection regionale. */
+    public function test_circuit_complet_inspecteur(): void
+    {
+        $irDk = $this->makeUser('inspecteur');
+        $irDk->courrier_code = 'IR/DK';
+        $irDk->save();
+
+        $courrier = Courrier::create([
+            'type' => 'arrivee', 'numero_ordre' => 1, 'numero_reference' => 'CSAR/CE/2026/0001',
+            'date_reception' => '2026-01-10', 'origine' => 'CILSS',
+            'objet' => 'Test circuit IR', 'statut' => 'en_circulation',
+        ]);
+        $circ = $courrier->circulations()->create(['direction' => 'IR/DK', 'statut' => 'transmis']);
+
+        $this->actingAs($irDk, 'inspecteur')->post(route('courrier.inspecteur.accuser', $circ->id))->assertRedirect();
+        $this->assertSame('accuse_reception', $circ->fresh()->statut);
+
+        $this->actingAs($irDk, 'inspecteur')->post(route('courrier.inspecteur.demarrer', $circ->id))->assertRedirect();
+        $this->assertSame('en_cours', $circ->fresh()->statut);
+
+        $this->actingAs($irDk, 'inspecteur')->post(route('courrier.inspecteur.repondre', $circ->id), [
+            'response_text' => 'Compte rendu inspection Dakar',
+        ])->assertRedirect();
+        $this->assertSame('repondu', $circ->fresh()->statut);
+
+        $this->actingAs($irDk, 'inspecteur')->post(route('courrier.inspecteur.cloturer', $circ->id))->assertRedirect();
+        $this->assertSame('cloture', $circ->fresh()->statut);
+        $this->assertSame('traite', $courrier->fresh()->statut);
+    }
 }
+

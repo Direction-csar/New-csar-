@@ -11,7 +11,74 @@ class Courrier extends Model
 {
     use SoftDeletes;
 
-    public const DIRECTIONS = ['DGCSAR', 'SG', 'CT', 'DFC', 'DSAR', 'DTL', 'DRH', 'DPSE'];
+    /**
+     * Destinataires de la fiche de circulation (reproduit la fiche papier).
+     * code => [libellé, groupe, portail]. Portail = slug de connexion
+     * (guard) ; 'cellule' et 'inspecteur' sont des portails partagés où
+     * chaque utilisateur est rattaché à son code (users.courrier_code).
+     */
+    public const DESTINATAIRES = [
+        'DGCSAR' => ['Direction Générale', 'directions', null],
+        'SG' => ['Secrétariat Général', 'directions', 'sg'],
+        'CT' => ['Contrôle Technique', 'directions', 'ct'],
+        'DAF' => ['Direction Administrative et Financière', 'directions', 'dfc'],
+        'DSAR' => ['Direction Sécurité Alimentaire et Résilience', 'directions', 'dsar'],
+        'DTL' => ['Direction Technique et Logistique', 'directions', 'dtl'],
+        'DRH' => ['Direction des Ressources Humaines', 'directions', 'drh'],
+        'CCPSE' => ['Chef de Cellule Planification et Suivi-Évaluation', 'directions', 'dpse'],
+        'CPM' => ['Cellule Passation des Marchés', 'cellules', 'cpm'],
+        'AC' => ['AC', 'cellules', 'cellule'],
+        'CCG' => ['CCG', 'cellules', 'cellule'],
+        'CI' => ['CI', 'cellules', 'cellule'],
+        'CAI' => ['CAI', 'cellules', 'cellule'],
+        'CT/COM' => ['Chef de Cellule Communication', 'cellules', 'cellule'],
+        'CT/J' => ['CT/J', 'cellules', 'cellule'],
+        'PCA' => ['PCA', 'cellules', 'cellule'],
+        'IR/DK' => ['Inspection régionale de Dakar', 'inspections', 'inspecteur'],
+        'IR/TH' => ['Inspection régionale de Thiès', 'inspections', 'inspecteur'],
+        'IR/FK' => ['Inspection régionale de Fatick', 'inspections', 'inspecteur'],
+        'IR/KL' => ['Inspection régionale de Kaolack', 'inspections', 'inspecteur'],
+        'IR/KF' => ['Inspection régionale de Kaffrine', 'inspections', 'inspecteur'],
+        'IR/TB' => ['Inspection régionale de Tambacounda', 'inspections', 'inspecteur'],
+        'IR/KD' => ['Inspection régionale de Kédougou', 'inspections', 'inspecteur'],
+        'IR/KG' => ['Inspection régionale de Kolda', 'inspections', 'inspecteur'],
+        'IR/ZG' => ['Inspection régionale de Ziguinchor', 'inspections', 'inspecteur'],
+        'IR/LG' => ['Inspection régionale de Louga', 'inspections', 'inspecteur'],
+        'IR/SL' => ['Inspection régionale de Saint-Louis', 'inspections', 'inspecteur'],
+        'IR/MT' => ['Inspection régionale de Matam', 'inspections', 'inspecteur'],
+        'IR/SD' => ['Inspection régionale de Sédhiou', 'inspections', 'inspecteur'],
+        'IR/DL' => ['Inspection régionale de Diourbel', 'inspections', 'inspecteur'],
+        'DELEGUE_PERSONNEL' => ['Délégué du personnel', 'autres', 'cellule'],
+        'SYNDICAT' => ['Syndicat', 'autres', 'cellule'],
+        'BUREAU_COURRIER' => ['Bureau courrier', 'autres', 'cellule'],
+    ];
+
+    public const GROUPES = [
+        'directions' => 'Directions',
+        'cellules' => 'Cellules et organes',
+        'inspections' => 'Inspections régionales (IR)',
+        'autres' => 'Autres',
+    ];
+
+    public const DIRECTIONS = [
+        'DGCSAR', 'SG', 'CT', 'DAF', 'DSAR', 'DTL', 'DRH', 'CCPSE', 'CPM',
+        'AC', 'CCG', 'CI', 'CAI', 'CT/COM', 'CT/J', 'PCA',
+        'IR/DK', 'IR/TH', 'IR/FK', 'IR/KL', 'IR/KF', 'IR/TB', 'IR/KD', 'IR/KG', 'IR/ZG', 'IR/LG', 'IR/SL', 'IR/MT', 'IR/SD', 'IR/DL',
+        'DELEGUE_PERSONNEL', 'SYNDICAT', 'BUREAU_COURRIER',
+    ];
+
+    public static function label(string $code): string
+    {
+        $d = self::DESTINATAIRES[$code] ?? null;
+
+        return $d ? ($d[0] === $code ? $code : "{$code} — {$d[0]}") : $code;
+    }
+
+    /** Codes de destinataires gérés par un portail (slug de guard). */
+    public static function codesForPortal(string $portal): array
+    {
+        return array_keys(array_filter(self::DESTINATAIRES, fn ($d) => $d[2] === $portal));
+    }
 
     public const INSTRUCTIONS = [
         'me_rendre' => 'Me rendre',

@@ -15,13 +15,46 @@ use Illuminate\Support\Facades\Storage;
  */
 class DirectionCourrierController extends Controller
 {
+    /**
+     * Résout les codes destinataires visibles depuis un portail.
+     * - portail de direction (sg, ct, dfc...) : son unique code courrier
+     * - portail partagé (cellule, inspecteur) : le code rattaché à
+     *   l'utilisateur (users.courrier_code) ; un administrateur connecté
+     *   en supervision voit tous les codes du portail.
+     *
+     * @return array{0: array, 1: string|null} [codes, code utilisateur]
+     */
+    private function resolveCodes(string $portal): array
+    {
+        $portalCodes = Courrier::codesForPortal($portal);
+        if (count($portalCodes) === 1) {
+            return [$portalCodes, $portalCodes[0]];
+        }
+
+        $userCode = null;
+        foreach ([$portal, 'web', 'admin'] as $guard) {
+            if (Auth::guard($guard)->check()) {
+                $userCode = Auth::guard($guard)->user()->courrier_code ?? null;
+                break;
+            }
+        }
+
+        if ($userCode && in_array($userCode, $portalCodes, true)) {
+            return [[$userCode], $userCode];
+        }
+
+        // Admin en supervision (ou compte sans code) : vision d'ensemble du portail
+        return [$portalCodes, null];
+    }
+
     /** Vue d'ensemble des courriers affectés à la direction. */
     public function index(string $direction)
     {
-        $direction = strtoupper($direction);
+        $portal = strtolower($direction);
+        [$codes, $userCode] = $this->resolveCodes($portal);
 
         $query = CourrierCirculation::with('courrier')
-            ->where('direction', $direction)
+            ->whereIn('direction', $codes)
             ->latest();
 
         $statut = request('statut');
@@ -32,23 +65,28 @@ class DirectionCourrierController extends Controller
         $circulations = $query->paginate(20)->appends(request()->query());
 
         $compteurs = [
-            'a_accuser' => CourrierCirculation::where('direction', $direction)->where('statut', 'transmis')->count(),
-            'en_cours' => CourrierCirculation::where('direction', $direction)->whereIn('statut', ['accuse_reception', 'en_cours'])->count(),
-            'a_repondre' => CourrierCirculation::where('direction', $direction)
+            'a_accuser' => CourrierCirculation::whereIn('direction', $codes)->where('statut', 'transmis')->count(),
+            'en_cours' => CourrierCirculation::whereIn('direction', $codes)->whereIn('statut', ['accuse_reception', 'en_cours'])->count(),
+            'a_repondre' => CourrierCirculation::whereIn('direction', $codes)
                 ->whereNotIn('statut', ['repondu', 'cloture'])->count(),
         ];
 
-        return view('direction.courrier.index', compact('circulations', 'direction', 'compteurs', 'statut'));
+        $codeLabel = $userCode ? Courrier::label($userCode) : null;
+
+        return view('direction.courrier.index', compact('circulations', 'direction', 'compteurs', 'statut', 'codes', 'userCode', 'codeLabel'));
     }
 
     public function show(string $direction, int $circulationId)
     {
-        $direction = strtoupper($direction);
+        $portal = strtolower($direction);
+        [$codes, $userCode] = $this->resolveCodes($portal);
         $circulation = CourrierCirculation::with(['courrier.events.user', 'instructor'])
-            ->where('direction', $direction)
+            ->whereIn('direction', $codes)
             ->findOrFail($circulationId);
 
-        return view('direction.courrier.show', compact('circulation', 'direction'));
+        $codeLabel = $userCode ? Courrier::label($userCode) : Courrier::label($circulation->direction);
+
+        return view('direction.courrier.show', compact('circulation', 'direction', 'codes', 'userCode', 'codeLabel'));
     }
 
     /** Accuser réception du courrier. */
@@ -171,12 +209,14 @@ class DirectionCourrierController extends Controller
 
     private function findCirculation(string $direction, int $circulationId): CourrierCirculation
     {
-        return CourrierCirculation::where('direction', strtoupper($direction))->findOrFail($circulationId);
+        [$codes] = $this->resolveCodes(strtolower($direction));
+
+        return CourrierCirculation::whereIn('direction', $codes)->findOrFail($circulationId);
     }
 
     private function userId(): ?int
     {
-        foreach (['web', 'admin', 'dg', 'dtl', 'cpm', 'dpse', 'drh', 'comptable'] as $guard) {
+        foreach (['web', 'admin', 'dg', 'dtl', 'cpm', 'dpse', 'drh', 'comptable', 'sg', 'ct', 'dfc', 'dsar', 'cellule', 'inspecteur'] as $guard) {
             if (Auth::guard($guard)->check()) {
                 return Auth::guard($guard)->id();
             }

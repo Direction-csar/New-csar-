@@ -146,6 +146,11 @@
             <i class="fas fa-warehouse"></i><span class="lbl">Magasins affectés</span>
         </a>
         @endif
+        @if(Route::has('courrier.inspecteur.index'))
+        <a class="sb-link {{ str_contains($currentRoute, 'courrier.inspecteur') ? 'active' : '' }}" href="{{ route('courrier.inspecteur.index') }}">
+            <i class="fas fa-envelope-open-text"></i><span class="lbl">Courriers affectés</span>
+        </a>
+        @endif
         @if(Route::has('inspecteur.missions.index'))
         <a class="sb-link {{ str_contains($currentRoute, 'missions') ? 'active' : '' }}" href="{{ route('inspecteur.missions.index') }}">
             <i class="fas fa-route"></i><span class="lbl">Missions terrain</span>

@@ -1,7 +1,7 @@
 @extends('layouts.direction-portal')
 
-@section('title', 'Courriers affectés — ' . $direction)
-@section('page-title', 'Courriers affectés à la ' . $direction)
+@section('title', 'Courriers affectés — ' . ($codeLabel ?? $direction))
+@section('page-title', 'Courriers affectés — ' . ($codeLabel ?? strtoupper($direction)))
 
 @section('content')
 <div class="container-fluid py-3">

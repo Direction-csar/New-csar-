@@ -17,7 +17,7 @@ class DirectionLoginController extends Controller
 {
     public const DIRECTIONS = [
         'cpm' => 'Cellule Passation des Marchés',
-        'dpse' => 'Direction Planification & Suivi Évaluation',
+        'dpse' => 'Cellule Planification et Suivi-Évaluation',
         'dtl' => 'Direction Technique et Logistique',
         'inspecteur' => 'Inspections terrain',
         'comptable' => 'Comptabilité des matières',
@@ -25,9 +25,10 @@ class DirectionLoginController extends Controller
         'controle' => 'Gestion du contrôle',
         'sg' => 'Secrétariat Général',
         'ct' => 'Contrôle Technique',
-        'dfc' => 'Direction Financière et Comptable',
+        'dfc' => 'Direction Administrative et Financière',
         'dsar' => 'Direction de la Sécurité Alimentaire et de la Résilience',
         'drh' => 'Direction des Ressources Humaines',
+        'cellule' => 'Cellules et organes (courrier)',
     ];
 
     public function showLoginForm(string $direction)
