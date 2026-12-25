@@ -345,14 +345,9 @@ Route::group(['prefix' => '{locale}', 'where' => ['locale' => 'fr|en|ar'], 'midd
             ]);
         }
 
-        // Sinon, afficher la page placeholder
-        if (file_exists($placeholderPath)) {
-            return view('public.mobile-app.placeholder', [
-                'content' => file_get_contents($placeholderPath)
-            ]);
-        }
-
-        return redirect()->back()->with('info', 'L\'application mobile sera disponible prochainement.');
+        // L'application grand public n'est pas encore publiee : renvoyer
+        // vers la page des applications metier plutot qu'une impasse
+        return redirect('/telecharger-app');
     })->name('mobile-app.download');
 
     // Legal pages
