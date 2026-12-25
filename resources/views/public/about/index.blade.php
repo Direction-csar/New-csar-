@@ -1716,8 +1716,9 @@
 <section class="hero-section" data-aos="fade-down" data-aos-duration="600">
     <div class="container">
         <div class="hero-content text-center">
-            <h1 class="hero-title text-reveal text-gradient">{{ __('about.hero_title') }}</h1>
-            <p class="hero-subtitle slide-up-fade animate-delay-1">{{ __('about.hero_subtitle') }}</p>
+            <h1 class="hero-title text-reveal" style="font-size: clamp(1.8rem, 5vw, 3.2rem);">{{ __('about.hero_title') }}</h1>
+            <p class="hero-subtitle slide-up-fade animate-delay-1"><em>{{ __('about.hero_subtitle') }}</em></p>
+            <p class="hero-subtitle slide-up-fade animate-delay-2" style="margin-top: .75rem; font-weight: 600;">{{ __('about.hero_tagline') }}</p>
         </div>
     </div>
 </section>
@@ -1728,6 +1729,7 @@
         <div class="row align-items-center">
             <div class="col-lg-8">
                 <div class="csar-card slide-diagonal hover-lift morphing-shape">
+                    <p class="mb-1" style="color: var(--primary-green); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; font-size: .85rem;">{{ __('about.csar_identity') }}</p>
                     <h2 class="mb-4 text-reveal animate-delay-1" style="font-size: 2rem; font-weight: 800; color: var(--gray-800);">
                         {{ __('about.csar_title') }}
                     </h2>
@@ -1796,14 +1798,88 @@
                     </div>
                     <h3 class="foundation-title text-reveal">{{ __('about.foundation_values') }}</h3>
                     <ul class="list-unstyled text-start">
-                        <li class="mb-2 slide-up-fade animate-delay-5"><i class="fas fa-check text-success me-2 bounce-in"></i>{{ __('about.foundation_value_equity') }}</li>
-                        <li class="mb-2 slide-up-fade animate-delay-6"><i class="fas fa-check text-success me-2 bounce-in"></i>{{ __('about.foundation_value_integrity') }}</li>
-                        <li class="mb-2 slide-up-fade animate-delay-1"><i class="fas fa-check text-success me-2 bounce-in"></i>{{ __('about.foundation_value_transparency') }}</li>
-                        <li class="mb-2 slide-up-fade animate-delay-2"><i class="fas fa-check text-success me-2 bounce-in"></i>{{ __('about.foundation_value_commitment') }}</li>
-                        <li class="mb-2 slide-up-fade animate-delay-3"><i class="fas fa-check text-success me-2 bounce-in"></i>{{ __('about.foundation_value_innovation') }}</li>
+                        @foreach (['collaboration' => 'C', 'solidarity' => 'S', 'anticipation' => 'A', 'accountability' => 'R'] as $valueKey => $initial)
+                        <li class="mb-2 slide-up-fade animate-delay-{{ $loop->iteration + 1 }}"><span class="fw-bold me-2" style="color: var(--primary-green); font-size: 1.15rem;">{{ $initial }}</span>{{ __('about.value_' . $valueKey) }}</li>
+                        @endforeach
                     </ul>
                 </div>
             </div>
+        </div>
+
+        <div class="row justify-content-center mt-5">
+            <div class="col-lg-10">
+                <div class="foundation-card" style="text-align: start; padding: 2rem;">
+                    <h3 class="foundation-title text-center mb-4">{{ __('about.foundation_values') }}</h3>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 30%;">{{ __('about.values_col_value') }}</th>
+                                    <th>{{ __('about.values_col_principle') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (['collaboration' => 'C', 'solidarity' => 'S', 'anticipation' => 'A', 'accountability' => 'R'] as $valueKey => $initial)
+                                <tr>
+                                    <td class="fw-bold">
+                                        <span class="d-inline-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; border-radius: 50%; background: var(--primary-green); color: #fff;">{{ $initial }}</span>{{ __('about.value_' . $valueKey) }}
+                                    </td>
+                                    <td>{{ __('about.value_' . $valueKey . '_text') }}</td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row justify-content-center mt-5">
+            <div class="col-lg-10">
+                <h3 class="text-center mb-1" style="font-weight: 800; color: var(--gray-800);">{{ __('about.missions_title') }}</h3>
+                <p class="text-center mb-4" style="color: var(--gray-600);">{{ __('about.missions_subtitle') }}</p>
+                <ul class="list-unstyled mb-0">
+                    @for ($i = 1; $i <= 7; $i++)
+                    <li class="d-flex align-items-start mb-3">
+                        <i class="fas fa-check-circle me-3 mt-1" style="color: var(--primary-green);"></i>
+                        <span>{{ __('about.mission_' . $i) }}</span>
+                    </li>
+                    @endfor
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section Chiffres clés -->
+@php
+    $statCards = [
+        ['key' => 'entrepots', 'icon' => 'fas fa-warehouse', 'color' => '#10b981', 'label' => 'stat_warehouses'],
+        ['key' => 'inspections', 'icon' => 'fas fa-map-marked-alt', 'color' => '#3b82f6', 'label' => 'stat_inspections'],
+        ['key' => 'marches', 'icon' => 'fas fa-store', 'color' => '#f59e0b', 'label' => 'stat_markets'],
+        ['key' => 'produits', 'icon' => 'fas fa-seedling', 'color' => '#8b5cf6', 'label' => 'stat_products'],
+        ['key' => 'annees_experience', 'icon' => 'fas fa-calendar-alt', 'color' => '#06b6d4', 'label' => 'stat_years'],
+    ];
+@endphp
+<section id="chiffres-cles" class="stats-section" data-aos="fade-up" data-aos-duration="600">
+    <div class="container">
+        <h2 class="stats-title">{{ __('about.stats_title') }}</h2>
+        <p class="stats-subtitle">{{ __('about.stats_subtitle') }}</p>
+        <div class="row g-4 justify-content-center">
+            @foreach ($statCards as $card)
+                @php
+                    $raw = (string) ($stats[$card['key']]['value'] ?? '');
+                    $number = (int) preg_replace('/\D/', '', $raw);
+                    $suffix = str_contains($raw, '+') ? '+' : '';
+                @endphp
+                <div class="col-lg col-md-4 col-6">
+                    <div class="stats-card" data-delay="{{ $loop->index * 150 }}">
+                        <div class="stats-icon" style="background: {{ $card['color'] }};"><i class="{{ $card['icon'] }}"></i></div>
+                        <div class="stats-number"><span class="chrono-counter" data-target="{{ $number }}">{{ $number }}</span>{{ $suffix }}</div>
+                        <div class="stats-label">{{ __('about.' . $card['label']) }}</div>
+                    </div>
+                </div>
+            @endforeach
         </div>
     </div>
 </section>
@@ -1818,56 +1894,27 @@
             {{ __('about.objectives_subtitle') }}
         </p>
 
-        <div class="row g-4">
+        @php
+            $axes = [
+                ['n' => 1, 'icon' => 'fas fa-seedling', 'grad' => 'linear-gradient(135deg, var(--primary-green), var(--dark-green))', 'anim' => 'bounce-in'],
+                ['n' => 2, 'icon' => 'fas fa-hands-helping', 'grad' => 'linear-gradient(135deg, var(--blue), #1e40af)', 'anim' => 'zoom-in'],
+                ['n' => 3, 'icon' => 'fas fa-laptop-code', 'grad' => 'linear-gradient(135deg, var(--orange), #ea580c)', 'anim' => 'slide-diagonal'],
+                ['n' => 4, 'icon' => 'fas fa-landmark', 'grad' => 'linear-gradient(135deg, var(--purple), #7c3aed)', 'anim' => 'zoom-in'],
+                ['n' => 5, 'icon' => 'fas fa-handshake', 'grad' => 'linear-gradient(135deg, var(--cyan), #0891b2)', 'anim' => 'slide-diagonal'],
+            ];
+        @endphp
+        <div class="row g-4 justify-content-center">
+            @foreach ($axes as $axis)
             <div class="col-lg-4 col-md-6">
-                <div class="objective-card bounce-in hover-lift card-flip animate-delay-2">
-                    <div class="objective-icon glow-animation morphing-shape" style="background: linear-gradient(135deg, var(--primary-green), var(--dark-green));">
-                        <i class="fas fa-leaf"></i>
+                <div class="objective-card {{ $axis['anim'] }} hover-lift card-flip animate-delay-{{ $axis['n'] + 1 }}">
+                    <div class="objective-icon glow-animation morphing-shape" style="background: {{ $axis['grad'] }};">
+                        <i class="{{ $axis['icon'] }}"></i>
                     </div>
-                    <h4 class="objective-title text-reveal">{{ __('about.obj_storage') }}</h4>
-                    <p class="slide-up-fade">{{ __('about.obj_storage_text') }}</p>
+                    <h4 class="objective-title text-reveal">{{ __('about.axis_' . $axis['n']) }}</h4>
+                    <p class="slide-up-fade"><strong>{{ __('about.objective_label') }} :</strong> {{ __('about.axis_' . $axis['n'] . '_text') }}</p>
                 </div>
             </div>
-
-            <div class="col-lg-4 col-md-6">
-                <div class="objective-card zoom-in hover-lift card-flip animate-delay-3">
-                    <div class="objective-icon glow-animation morphing-shape" style="background: linear-gradient(135deg, var(--blue), #1e40af);">
-                        <i class="fas fa-file-alt"></i>
-                    </div>
-                    <h4 class="objective-title text-reveal">{{ __('about.obj_innovation') }}</h4>
-                    <p class="slide-up-fade">{{ __('about.obj_innovation_text') }}</p>
-                </div>
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <div class="objective-card slide-diagonal hover-lift card-flip animate-delay-4">
-                    <div class="objective-icon glow-animation morphing-shape" style="background: linear-gradient(135deg, var(--orange), #ea580c);">
-                        <i class="fas fa-map-marker-alt"></i>
-                    </div>
-                    <h4 class="objective-title text-reveal">{{ __('about.obj_alert') }}</h4>
-                    <p class="slide-up-fade">{{ __('about.obj_alert_text') }}</p>
-                </div>
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <div class="objective-card zoom-in hover-lift card-flip animate-delay-5">
-                    <div class="objective-icon glow-animation morphing-shape" style="background: linear-gradient(135deg, var(--purple), #7c3aed);">
-                        <i class="fas fa-users"></i>
-                    </div>
-                    <h4 class="objective-title text-reveal">{{ __('about.obj_community') }}</h4>
-                    <p class="slide-up-fade">{{ __('about.obj_community_text') }}</p>
-                </div>
-            </div>
-
-            <div class="col-lg-4 col-md-6">
-                <div class="objective-card slide-diagonal hover-lift card-flip animate-delay-6">
-                    <div class="objective-icon glow-animation morphing-shape" style="background: linear-gradient(135deg, var(--cyan), #0891b2);">
-                        <i class="fas fa-cogs"></i>
-                    </div>
-                    <h4 class="objective-title text-reveal">{{ __('about.obj_governance') }}</h4>
-                    <p class="slide-up-fade">{{ __('about.obj_governance_text') }}</p>
-                </div>
-            </div>
+            @endforeach
         </div>
     </div>
 </section>
@@ -2044,6 +2091,41 @@
         </div>
     </div>
 </section>
+
+<!-- Section Partenaires -->
+<section id="partenaires" class="foundation-section" data-aos="fade-up" data-aos-duration="600">
+    <div class="container">
+        <h2 class="text-center mb-2 text-reveal text-gradient" style="font-size: 2.5rem; font-weight: 800; color: var(--gray-800);">
+            {{ __('about.partner_title') }}
+        </h2>
+        <p class="text-center mb-5" style="color: var(--gray-600); font-size: 1.1rem;">
+            {{ __('about.partner_subtitle') }}
+        </p>
+        <div class="row g-4 justify-content-center">
+            @foreach (\App\Support\PartnerCatalog::featured() as $partner)
+            <div class="col-lg-3 col-md-4 col-6">
+                <a href="{{ $partner['website'] }}" target="_blank" rel="noopener nofollow" class="text-decoration-none">
+                    <div class="foundation-card" style="padding: 1.5rem;">
+                        <div style="height: 90px; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
+                            <img src="{{ $partner['logo_url'] }}" alt="{{ $partner['name'] }}" loading="lazy" style="max-height: 90px; max-width: 100%; object-fit: contain;">
+                        </div>
+                        <p class="mb-0" style="font-weight: 600; color: var(--gray-800); font-size: .95rem;">{{ $partner['name'] }}</p>
+                    </div>
+                </a>
+            </div>
+            @endforeach
+        </div>
+        <div class="text-center mt-5">
+            <a href="{{ route('partners.index', ['locale' => app()->getLocale()]) }}" class="btn btn-success rounded-pill px-4 py-2">
+                {{ __('about.partner_all') }} <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
+<div class="text-center py-4" style="background: #f8fafc;">
+    <small style="color: #6b7280;">{{ __('about.legal_mention') }}</small>
+</div>
 
 @push('scripts')
 <script>

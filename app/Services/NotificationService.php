@@ -11,8 +11,10 @@ class NotificationService
      */
     public static function notifyNewRequest($request)
     {
-        // Récupérer tous les utilisateurs Admin et DG
-        $adminUsers = \App\Models\User::whereIn('role', ['admin', 'dg'])->get();
+        // Récupérer tous les utilisateurs Admin, Assistant DG et DG
+        $adminUsers = \App\Models\User::whereIn('role', ['admin', 'super_admin', 'assistant_dg', 'dg', 'directeur_general'])
+            ->where('is_active', true)
+            ->get();
         
         $notifications = [];
         
@@ -30,9 +32,9 @@ class NotificationService
                     'region' => $request->region
                 ],
                 'user_id' => $user->id,
-                'action_url' => $user->role === 'admin' 
-                    ? route('admin.demandes.show', $request->id)
-                    : route('dg.demandes.show', $request->id),
+                'action_url' => in_array($user->role, ['dg', 'directeur_general'], true) 
+                    ? route('dg.demandes.show', $request->id)
+                    : route('admin.demandes.show', $request->id),
                 'read' => false
             ]);
             

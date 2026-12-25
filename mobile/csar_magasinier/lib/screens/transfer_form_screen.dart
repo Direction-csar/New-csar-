@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/warehouse.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
+import '../widgets/product_picker.dart';
 
 class TransferFormScreen extends StatefulWidget {
   final Warehouse? warehouse;
@@ -23,6 +24,8 @@ class _TransferFormScreenState extends State<TransferFormScreen> {
   List<Product> _products = [];
   Product? _selectedProduct;
   int? _selectedFormatKg;
+  double? _stockSource;
+  bool _catalogueHorsLigne = false;
 
   @override
   void initState() {
@@ -42,8 +45,37 @@ class _TransferFormScreenState extends State<TransferFormScreen> {
   Future<void> _loadProducts() async {
     try {
       final prod = await ApiService.getProducts();
-      setState(() => _products = prod);
+      final hasNet = await ApiService.hasConnection();
+      setState(() {
+        _products = prod;
+        _catalogueHorsLigne = !hasNet;
+      });
     } catch (e) {}
+  }
+
+  /// Stock disponible du produit/format dans le magasin SOURCE.
+  /// Le serveur rejette tout transfert incohérent ; cet affichage
+  /// permet au magasinier de contrôler avant l'envoi.
+  Future<void> _refreshStockSource() async {
+    final wh = _sourceWarehouse;
+    final p = _selectedProduct;
+    final fmt = _selectedFormatKg;
+    if (wh == null || p == null || fmt == null) return;
+    try {
+      final status = await ApiService.getStockStatus(wh.id);
+      double? found;
+      for (final row in (status['products'] as List? ?? [])) {
+        final pid = row['product_id'];
+        final matchesId = pid != null ? pid == p.id : row['product_name'] == p.name;
+        if (matchesId && (row['format_kg'] as num?)?.toDouble() == fmt.toDouble()) {
+          found = (row['total_sacs'] as num?)?.toDouble() ?? 0;
+          break;
+        }
+      }
+      if (mounted) setState(() => _stockSource = found ?? 0);
+    } catch (_) {
+      if (mounted) setState(() => _stockSource = null);
+    }
   }
 
   Future<void> _save() async {
@@ -53,6 +85,10 @@ class _TransferFormScreenState extends State<TransferFormScreen> {
     }
     if (_destWarehouse == null) {
       _showError('Sélectionnez le magasin destination');
+      return;
+    }
+    if (_selectedProduct == null) {
+      _showError('Sélectionnez un produit officiel du catalogue');
       return;
     }
     if (_selectedFormatKg == null) {
@@ -68,7 +104,7 @@ class _TransferFormScreenState extends State<TransferFormScreen> {
     final unit = _selectedProduct?.formatUnit ?? 'kg';
     final sacs = double.parse(_sacsCtrl.text);
     final kg = sacs * _selectedFormatKg!;
-    final label = '${_selectedProduct?.name ?? "Produit"} [${_selectedFormatKg}$unit]';
+    final label = '${_selectedProduct!.name} [${_selectedFormatKg}$unit]';
 
     try {
       final result = await ApiService.createTransfer({
@@ -76,6 +112,8 @@ class _TransferFormScreenState extends State<TransferFormScreen> {
         'destination_warehouse_id': _destWarehouse!.id,
         'movement_date': _date.toIso8601String().split('T')[0],
         'label': label,
+        'product_id': _selectedProduct!.id,
+        'format': _selectedFormatKg,
         'sacs': sacs,
         'kg': kg,
         'observation': _obsCtrl.text.trim(),
@@ -127,7 +165,10 @@ class _TransferFormScreenState extends State<TransferFormScreen> {
                 value: _sourceWarehouse,
                 decoration: const InputDecoration(labelText: 'Magasin Source'),
                 items: _warehouses.map((w) => DropdownMenuItem(value: w, child: Text(w.name))).toList(),
-                onChanged: (v) => setState(() => _sourceWarehouse = v),
+                onChanged: (v) {
+                  setState(() => _sourceWarehouse = v);
+                  _refreshStockSource();
+                },
               ),
             const SizedBox(height: 16),
 
@@ -157,14 +198,19 @@ class _TransferFormScreenState extends State<TransferFormScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Produit
-            if (_products.isNotEmpty)
-              DropdownButtonFormField<Product>(
-                value: _selectedProduct,
-                decoration: const InputDecoration(labelText: 'Produit'),
-                items: _products.map((p) => DropdownMenuItem(value: p, child: Text('${p.name} (${p.category})'))).toList(),
-                onChanged: (v) => setState(() { _selectedProduct = v; _selectedFormatKg = null; }),
-              ),
+            // Produit officiel — recherche catalogue (obligatoire)
+            ProductPicker(
+              products: _products,
+              selected: _selectedProduct,
+              offline: _catalogueHorsLigne,
+              onSelected: (p) {
+                setState(() {
+                  _selectedProduct = p;
+                  _selectedFormatKg = null;
+                  _stockSource = null;
+                });
+              },
+            ),
             const SizedBox(height: 16),
 
             // Format (unité selon le produit : kg, L...)
@@ -173,14 +219,31 @@ class _TransferFormScreenState extends State<TransferFormScreen> {
               decoration: InputDecoration(
                 labelText: 'Format (${_selectedProduct?.formatUnit ?? 'kg'})',
               ),
-              items: (_selectedProduct?.formats ?? const [5, 10, 25, 50, 100])
+              items: (_selectedProduct?.formats ?? const <int>[])
                   .map((f) => DropdownMenuItem(
                         value: f,
                         child: Text('$f ${_selectedProduct?.formatUnit ?? 'kg'}'),
                       ))
                   .toList(),
-              onChanged: (v) => setState(() { _selectedFormatKg = v; _updateKg(); }),
+              onChanged: _selectedProduct == null
+                  ? null
+                  : (v) {
+                      setState(() { _selectedFormatKg = v; _updateKg(); });
+                      _refreshStockSource();
+                    },
             ),
+            if (_stockSource != null && _selectedProduct != null && _selectedFormatKg != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  'Stock source disponible : ${_stockSource == _stockSource!.roundToDouble() ? _stockSource!.toStringAsFixed(0) : _stockSource!.toStringAsFixed(1)} ${_selectedProduct!.containerLabel.toLowerCase()} — le même produit sera crédité au magasin destinataire',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: (_stockSource ?? 0) > 0 ? Colors.green[700] : Colors.red[700],
+                  ),
+                ),
+              ),
             const SizedBox(height: 16),
 
             // Sacs et KG

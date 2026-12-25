@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/warehouse.dart';
+import '../models/product.dart';
 import '../services/api_service.dart';
+import '../widgets/product_picker.dart';
 
 class InventoryFormScreen extends StatefulWidget {
   final Warehouse? warehouse;
@@ -11,19 +13,24 @@ class InventoryFormScreen extends StatefulWidget {
 }
 
 class _InventoryFormScreenState extends State<InventoryFormScreen> {
-  final _theoCtrl = TextEditingController();
   final _actualCtrl = TextEditingController();
   final _obsCtrl = TextEditingController();
   DateTime _date = DateTime.now();
   bool _isLoading = false;
   List<Warehouse> _warehouses = [];
   Warehouse? _selectedWarehouse;
+  List<Product> _products = [];
+  Product? _selectedProduct;
+  int? _selectedFormatKg;
+  double? _stockTheorique;
+  bool _catalogueHorsLigne = false;
 
   @override
   void initState() {
     super.initState();
     _selectedWarehouse = widget.warehouse;
     _loadWarehouses();
+    _loadProducts();
   }
 
   Future<void> _loadWarehouses() async {
@@ -33,13 +40,52 @@ class _InventoryFormScreenState extends State<InventoryFormScreen> {
     } catch (e) {}
   }
 
+  Future<void> _loadProducts() async {
+    try {
+      final prod = await ApiService.getProducts();
+      final hasNet = await ApiService.hasConnection();
+      setState(() {
+        _products = prod;
+        _catalogueHorsLigne = !hasNet;
+      });
+    } catch (e) {}
+  }
+
+  /// Stock théorique officiel DU PRODUIT/FORMAT dans le magasin —
+  /// la comparaison porte sur le même produit (riz ≠ huile).
+  Future<void> _refreshStockTheorique() async {
+    final wh = _selectedWarehouse;
+    final p = _selectedProduct;
+    final fmt = _selectedFormatKg;
+    if (wh == null || p == null || fmt == null) return;
+    try {
+      final status = await ApiService.getStockStatus(wh.id);
+      double? found;
+      for (final row in (status['products'] as List? ?? [])) {
+        final pid = row['product_id'];
+        final matchesId = pid != null ? pid == p.id : row['product_name'] == p.name;
+        if (matchesId && (row['format_kg'] as num?)?.toDouble() == fmt.toDouble()) {
+          found = (row['total_sacs'] as num?)?.toDouble() ?? 0;
+          break;
+        }
+      }
+      if (mounted) setState(() => _stockTheorique = found ?? 0);
+    } catch (_) {
+      if (mounted) setState(() => _stockTheorique = null);
+    }
+  }
+
   Future<void> _save() async {
     if (_selectedWarehouse == null) {
       _showError('Sélectionnez un magasin');
       return;
     }
-    if (_theoCtrl.text.isEmpty || double.tryParse(_theoCtrl.text) == null) {
-      _showError('Stock théorique invalide');
+    if (_selectedProduct == null) {
+      _showError('Sélectionnez un produit officiel du catalogue');
+      return;
+    }
+    if (_selectedFormatKg == null) {
+      _showError('Sélectionnez un format de contenant');
       return;
     }
     if (_actualCtrl.text.isEmpty || double.tryParse(_actualCtrl.text) == null) {
@@ -49,13 +95,20 @@ class _InventoryFormScreenState extends State<InventoryFormScreen> {
 
     setState(() => _isLoading = true);
 
+    final product = _selectedProduct!;
+    final theoretical = _stockTheorique ?? 0;
+    final actual = double.parse(_actualCtrl.text);
+    final label = '${product.name} [$_selectedFormatKg${product.formatUnit}]';
+
     try {
       final result = await ApiService.createInventory({
         'warehouse_id': _selectedWarehouse!.id,
         'movement_date': _date.toIso8601String().split('T')[0],
-        'label': 'Inventaire physique ${_date.toIso8601String().split('T')[0]}',
-        'theoretical_sacs': double.parse(_theoCtrl.text),
-        'actual_sacs': double.parse(_actualCtrl.text),
+        'label': label,
+        'product_id': product.id,
+        'format': _selectedFormatKg,
+        'theoretical_sacs': theoretical,
+        'actual_sacs': actual,
         'observation': _obsCtrl.text.trim(),
       });
 
@@ -64,7 +117,7 @@ class _InventoryFormScreenState extends State<InventoryFormScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Inventaire enregistré. Écart: ${diff > 0 ? '+' : ''}$diff contenants'),
+              content: Text('Inventaire ${product.name} enregistré. Écart: ${diff > 0 ? '+' : ''}$diff contenants'),
               backgroundColor: diff == 0 ? Colors.green : Colors.orange,
             ),
           );
@@ -88,6 +141,10 @@ class _InventoryFormScreenState extends State<InventoryFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ecart = _stockTheorique != null && double.tryParse(_actualCtrl.text) != null
+        ? double.parse(_actualCtrl.text) - _stockTheorique!
+        : null;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Inventaire Physique')),
       body: SingleChildScrollView(
@@ -100,7 +157,10 @@ class _InventoryFormScreenState extends State<InventoryFormScreen> {
                 value: _selectedWarehouse,
                 decoration: const InputDecoration(labelText: 'Magasin'),
                 items: _warehouses.map((w) => DropdownMenuItem(value: w, child: Text(w.name))).toList(),
-                onChanged: (v) => setState(() => _selectedWarehouse = v),
+                onChanged: (v) {
+                  setState(() => _selectedWarehouse = v);
+                  _refreshStockTheorique();
+                },
               ),
             const SizedBox(height: 16),
 
@@ -116,18 +176,76 @@ class _InventoryFormScreenState extends State<InventoryFormScreen> {
             ),
             const SizedBox(height: 16),
 
-            TextField(
-              controller: _theoCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Stock Théorique (contenants)'),
+            // Inventaire PAR PRODUIT : sélection officielle obligatoire
+            ProductPicker(
+              products: _products,
+              selected: _selectedProduct,
+              offline: _catalogueHorsLigne,
+              label: 'Produit à inventorier',
+              onSelected: (p) {
+                setState(() {
+                  _selectedProduct = p;
+                  _selectedFormatKg = null;
+                  _stockTheorique = null;
+                });
+              },
+            ),
+            const SizedBox(height: 16),
+
+            DropdownButtonFormField<int>(
+              value: _selectedFormatKg,
+              decoration: InputDecoration(
+                labelText: 'Format (${_selectedProduct?.formatUnit ?? 'kg'})',
+                helperText: _selectedProduct == null ? 'Sélectionnez un produit' : null,
+              ),
+              items: (_selectedProduct?.formats ?? const <int>[])
+                  .map((f) => DropdownMenuItem(
+                        value: f,
+                        child: Text('$f ${_selectedProduct?.formatUnit ?? 'kg'}'),
+                      ))
+                  .toList(),
+              onChanged: _selectedProduct == null
+                  ? null
+                  : (v) {
+                      setState(() => _selectedFormatKg = v);
+                      _refreshStockTheorique();
+                    },
+            ),
+            const SizedBox(height: 16),
+
+            // Stock théorique officiel du produit (lecture seule, calculé serveur)
+            InputDecorator(
+              decoration: const InputDecoration(
+                labelText: 'Stock théorique officiel (contenants)',
+              ),
+              child: Text(
+                _stockTheorique == null
+                    ? '— sélectionnez produit et format —'
+                    : _stockTheorique!.toStringAsFixed(_stockTheorique == _stockTheorique!.roundToDouble() ? 0 : 1),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              ),
             ),
             const SizedBox(height: 16),
 
             TextField(
               controller: _actualCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Stock Réel compté (contenants)'),
+              decoration: InputDecoration(
+                labelText: 'Stock réel compté (${_selectedProduct?.containerLabel ?? 'contenants'})',
+              ),
+              onChanged: (_) => setState(() {}),
             ),
+            if (ecart != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Écart : ${ecart > 0 ? '+' : ''}${ecart.toStringAsFixed(ecart == ecart.roundToDouble() ? 0 : 1)} contenants',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: ecart == 0 ? Colors.green[700] : Colors.orange[800],
+                  ),
+                ),
+              ),
             const SizedBox(height: 16),
 
             TextField(
@@ -150,5 +268,12 @@ class _InventoryFormScreenState extends State<InventoryFormScreen> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _actualCtrl.dispose();
+    _obsCtrl.dispose();
+    super.dispose();
   }
 }

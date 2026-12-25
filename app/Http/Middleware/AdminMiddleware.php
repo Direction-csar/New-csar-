@@ -37,7 +37,7 @@ class AdminMiddleware
         $user = Auth::guard('admin')->user();
 
         // Vérifier si l'utilisateur a un rôle autorisé (admin ou rôle workflow)
-        $allowedRoles = ['admin', 'super_admin', 'signataire', 'scanneur', 'dg', 'directeur_general'];
+        $allowedRoles = ['admin', 'super_admin', 'signataire', 'scanneur', 'dg', 'directeur_general', 'sim_admin', 'assistant_dg'];
         if (!in_array($user->role, $allowedRoles)) {
             Log::warning('Tentative d\'accès interface admin/DSAR avec un rôle non autorisé', [
                 'user_id' => $user->id,
@@ -65,6 +65,14 @@ class AdminMiddleware
             return redirect()->route('admin.login')->with('error', 'Votre compte a été désactivé.');
         }
 
+        // L'administrateur SIM n'accède qu'au module SIM (et à sa session / 2FA).
+        if ($user->role === 'sim_admin' && !$this->isSimRoute($request)) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['message' => 'Accès réservé au module SIM.'], 403);
+            }
+            return redirect()->route('admin.sim.dashboard');
+        }
+
         // Définir le guard par défaut pour cette requête
         Auth::shouldUse('admin');
 
@@ -81,5 +89,18 @@ class AdminMiddleware
         $user->update(['last_activity' => Carbon::now()]);
 
         return $next($request);
+    }
+
+    private function isSimRoute(Request $request): bool
+    {
+        $name = (string) $request->route()?->getName();
+
+        foreach (['admin.sim.', 'admin.sim-reports.', 'admin.2fa.', 'admin.logout', 'admin.notifications.api.'] as $prefix) {
+            if (str_starts_with($name, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

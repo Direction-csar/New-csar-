@@ -17,9 +17,40 @@
                             @if($demande->is_duplicate)
                                 <span class="badge bg-danger ms-2">Doublon</span>
                             @endif
+                            @if(($demande->urgency ?? 'medium') === 'high')
+                                <span class="badge bg-warning text-dark ms-2"><i class="fas fa-exclamation-triangle me-1"></i>Urgente</span>
+                            @endif
                         </p>
                     </div>
                     <div class="d-flex gap-2">
+                        @if(in_array(auth()->user()?->role, ['admin', 'super_admin', 'assistant_dg'], true))
+                        <form method="POST" action="{{ route('admin.demandes.urgence', $demande->id) }}" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-sm {{ ($demande->urgency ?? 'medium') === 'high' ? 'btn-outline-warning' : 'btn-danger' }}">
+                                <i class="fas fa-exclamation-triangle me-1"></i>{{ ($demande->urgency ?? 'medium') === 'high' ? 'Retirer urgence' : 'Signaler urgente' }}
+                            </button>
+                        </form>
+                        @endif
+                        @php $transitions = $allowedTransitions ?? []; @endphp
+                        @if(in_array('en_revue', $transitions, true))
+                        <form method="POST" action="{{ route('admin.demandes.workflow', $demande->id) }}" class="d-inline">
+                            @csrf
+                            <input type="hidden" name="workflow_status" value="en_revue">
+                            <button type="submit" class="btn btn-info btn-sm text-white">
+                                <i class="fas fa-eye me-1"></i>Passer en examen
+                            </button>
+                        </form>
+                        @endif
+                        @if(in_array('transmise_dg', $transitions, true))
+                        <form method="POST" action="{{ route('admin.demandes.workflow', $demande->id) }}" class="d-inline"
+                              onsubmit="return confirm('Transmettre ce dossier au Directeur général pour décision ?')">
+                            @csrf
+                            <input type="hidden" name="workflow_status" value="transmise_dg">
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <i class="fas fa-share-square me-1"></i>Transmettre au DG
+                            </button>
+                        </form>
+                        @endif
                         <a href="{{ route('admin.demandes.edit', $demande->id) }}" class="btn btn-warning btn-sm">
                             <i class="fas fa-edit me-1"></i>Traiter
                         </a>
@@ -57,12 +88,12 @@
                     </div>
                     <div class="d-flex gap-2">
                         @if($demande->dg_signature_file)
-                        <a href="{{ asset('storage/' . $demande->dg_signature_file) }}" target="_blank" class="btn btn-outline-primary btn-sm">
+                        <a href="{{ route('admin.demandes.document', [$demande->id, 'signature']) }}" target="_blank" class="btn btn-outline-primary btn-sm">
                             <i class="fas fa-signature me-1"></i>Signé
                         </a>
                         @endif
                         @if($demande->scan_file)
-                        <a href="{{ asset('storage/' . $demande->scan_file) }}" target="_blank" class="btn btn-outline-info btn-sm">
+                        <a href="{{ route('admin.demandes.document', [$demande->id, 'scan']) }}" target="_blank" class="btn btn-outline-info btn-sm">
                             <i class="fas fa-file-pdf me-1"></i>Scan
                         </a>
                         @endif
@@ -185,10 +216,12 @@
                         'soumise' => ['label' => 'Soumise', 'icon' => 'fa-paper-plane', 'desc' => 'Demande reçue'],
                         'en_revue' => ['label' => 'En revue', 'icon' => 'fa-eye', 'desc' => 'Examen par DSAR'],
                         'document_attente' => ['label' => 'Attente document', 'icon' => 'fa-file-alt', 'desc' => 'Attente courrier'],
+                        'transmise_dg' => ['label' => 'Transmise DG', 'icon' => 'fa-share-square', 'desc' => 'Transmise à la Direction'],
                         'signee' => ['label' => 'Signée', 'icon' => 'fa-signature', 'desc' => 'Document signé'],
                         'scannee' => ['label' => 'Scannée', 'icon' => 'fa-file-pdf', 'desc' => 'Document scanné'],
                         'validee_dg' => ['label' => 'Validée DG', 'icon' => 'fa-stamp', 'desc' => 'Validation DG'],
                         'approuvee' => ['label' => 'Approuvée', 'icon' => 'fa-check-circle', 'desc' => 'Demande approuvée'],
+                        'en_cours_traitement' => ['label' => 'En traitement', 'icon' => 'fa-cogs', 'desc' => 'Exécution en cours'],
                     ];
                     $currentStep = $demande->workflow_status ?? 'soumise';
                     $rejected = $currentStep === 'rejetee';
@@ -352,14 +385,14 @@
                 <h6 class="fw-bold mb-3"><i class="fas fa-folder-open me-2 text-warning"></i>Documents</h6>
                 @if($demande->dg_signature_file)
                 <div class="mb-2">
-                    <a href="{{ asset('storage/' . $demande->dg_signature_file) }}" target="_blank" class="btn btn-outline-primary btn-sm w-100">
+                    <a href="{{ route('admin.demandes.document', [$demande->id, 'signature']) }}" target="_blank" class="btn btn-outline-primary btn-sm w-100">
                         <i class="fas fa-signature me-1"></i>Voir le document signé
                     </a>
                 </div>
                 @endif
                 @if($demande->scan_file)
                 <div class="mb-2">
-                    <a href="{{ asset('storage/' . $demande->scan_file) }}" target="_blank" class="btn btn-outline-info btn-sm w-100">
+                    <a href="{{ route('admin.demandes.document', [$demande->id, 'scan']) }}" target="_blank" class="btn btn-outline-info btn-sm w-100">
                         <i class="fas fa-file-pdf me-1"></i>Voir le scan
                     </a>
                 </div>

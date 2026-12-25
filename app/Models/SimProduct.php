@@ -15,10 +15,12 @@ class SimProduct extends Model
 
     protected $fillable = [
         'sim_product_category_id',
+        'code',
         'name',
         'slug',
         'unit',
         'origin_type',
+        'survey_type',
         'display_order',
         'is_active',
     ];

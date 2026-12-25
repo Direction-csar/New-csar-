@@ -834,6 +834,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             'url'   => $d->file_url,
                             'download_url' => $d->file_url,
                             'cover'  => null,
+                            'flipbook_url' => null,
                         ]);
                     }
                 }
@@ -1855,10 +1856,10 @@ document.addEventListener('keydown', function(e) {
         grid-template-columns: 1fr;
     }
 }
-/* Meteo + CSAR EN ACTION grid responsive */
+/* Meteo + CSAR EN ACTION grid responsive — fluide sur tous les écrans */
 .meteo-action-grid {
     display: grid;
-    grid-template-columns: 1fr 320px;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     gap: 1.5rem;
     align-items: start;
 }
@@ -1867,6 +1868,14 @@ document.addEventListener('keydown', function(e) {
         grid-template-columns: 1fr !important;
     }
 }
+@media (max-width: 480px) {
+    .meteo-action-grid { gap: 1rem; }
+}
+
+/* Protection anti-débordement globale sur tous les appareils */
+html, body { overflow-x: hidden; max-width: 100%; }
+.container, .container-fluid { max-width: 100%; padding-left: 16px; padding-right: 16px; }
+img, iframe, video { max-width: 100%; height: auto; display: block; }
 @keyframes pulse-dot {
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.4; transform: scale(0.8); }
@@ -4223,28 +4232,13 @@ setTimeout(() => {
     <h2>Nos Partenaires</h2>
     <div class="marquee-home">
       <div class="track">
+        @php $marqueePartners = \App\Support\PartnerCatalog::marquee(); @endphp
         @for($dup=0;$dup<2;$dup++)
-          <a href="https://fsrp.araa.org/fr" target="_blank" rel="noopener nofollow" title="FSRP">
-            <img src="{{ asset('images/partners/fsrp.png') }}" alt="FSRP">
+          @foreach($marqueePartners as $mp)
+          <a href="{{ $mp['website'] }}" target="_blank" rel="noopener nofollow" title="{{ $mp['title'] }}">
+            <img src="{{ $mp['logo_url'] }}" alt="{{ $mp['title'] }}" loading="lazy">
           </a>
-          <a href="https://www.jica.go.jp/french/" target="_blank" rel="noopener nofollow" title="JICA">
-            <img src="{{ asset('images/partners/jica.jpg') }}" alt="JICA">
-          </a>
-          <a href="https://www.araa.org/fr" target="_blank" rel="noopener nofollow" title="ARAA">
-            <img src="{{ asset('images/logos/logo arra.png') }}" alt="ARAA">
-          </a>
-          <a href="https://fr.wfp.org/" target="_blank" rel="noopener nofollow" title="PAM">
-            <img src="{{ asset('images/logos/logo pam.jpeg') }}" alt="PAM">
-          </a>
-          <a href="https://recrute.ansd.sn/" target="_blank" rel="noopener nofollow" title="ANSD">
-            <img src="{{ asset('images/partners/ansd.png') }}" alt="ANSD">
-          </a>
-          <a href="https://www.fongip.sn/" target="_blank" rel="noopener nofollow" title="FONGIP">
-            <img src="{{ asset('images/partners/fongip.jpeg') }}" alt="FONGIP">
-          </a>
-          <a href="https://www.saudia.com/" target="_blank" rel="noopener nofollow" title="Saudia">
-            <img src="{{ asset('images/logos/logo arabie saudia.png') }}" alt="Saudia">
-          </a>
+          @endforeach
         @endfor
       </div>
     </div>

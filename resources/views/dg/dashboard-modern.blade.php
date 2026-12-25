@@ -266,7 +266,7 @@
                     <a href="{{ route('dg.warehouses.index') }}" class="btn btn-info-modern btn-modern">
                         <i class="fas fa-warehouse me-2"></i>Voir les Entrepôts
                     </a>
-                    <a href="{{ route('dg.stocks.index') }}" class="btn btn-warning-modern btn-modern">
+                    <a href="{{ route('dg.situation-stocks.index') }}" class="btn btn-warning-modern btn-modern">
                         <i class="fas fa-boxes me-2"></i>Contrôler les Stocks
                     </a>
                     <a href="{{ route('dg.reports.index') }}" class="btn btn-success-modern btn-modern">

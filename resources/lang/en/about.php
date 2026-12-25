@@ -1,43 +1,88 @@
 <?php
 
 return [
-    // Hero
-    'hero_title' => 'About CSAR',
-    'hero_subtitle' => 'Discover our mission, vision, values and history.',
+    // Hero (cover)
+    'hero_title' => 'Commissariat for Food Security and Resilience',
+    'hero_subtitle' => 'Prevent - Protect - Strengthen',
+    'hero_tagline' => '"Serving Senegal\'s sustainable food security"',
+    'legal_mention' => 'Public Administrative Establishment — Decree No. 2024-11 of 5 January 2024',
 
-    // Section CSAR
-    'csar_title' => 'The Commissariat for Food Security and Resilience',
-    'csar_intro' => 'CSAR is a public institution responsible for ensuring food security and strengthening the resilience of vulnerable populations in Senegal.',
-    'csar_mission' => 'Our mission is to coordinate emergency interventions, manage strategic stocks and develop sustainable resilience programmes.',
+    // Section CSAR (Who are we?)
+    'csar_title' => 'Who are we?',
+    'csar_identity' => 'Institutional identity',
+    'csar_intro' => 'CSAR is a Public Administrative Establishment (EPA), present among the population since 1974 and reformed by Decree No. 2024-11 of 5 January 2024.',
+    'csar_mission' => 'With more than 50 years of expertise, it is the State\'s operational arm for food security and resilience in Senegal. CSAR combines territorial presence, permanent market monitoring and strategic stock management to build lasting resilience in the face of food crises.',
     'csar_full_name' => 'Commissariat for Food Security and Resilience',
 
     // Section Fondation
     'foundation_title' => 'Our Foundation',
     'foundation_subtitle' => 'The pillars that guide our daily actions',
-    'foundation_mission' => 'Mission',
-    'foundation_mission_text' => 'Ensure food and nutritional security for Senegalese populations, particularly the most vulnerable, by developing prevention, early warning and emergency intervention systems.',
-    'foundation_vision' => 'Vision',
-    'foundation_vision_text' => 'Become the regional leader in food security and resilience, creating a Senegal where every citizen has access to sufficient, healthy and nutritious food in all circumstances.',
-    'foundation_values' => 'Values',
-    'foundation_value_equity' => 'Equity',
-    'foundation_value_integrity' => 'Integrity',
-    'foundation_value_transparency' => 'Transparency',
-    'foundation_value_commitment' => 'Commitment',
-    'foundation_value_innovation' => 'Innovation',
+    'foundation_mission' => 'Our Mission',
+    'foundation_mission_text' => 'Sustainably guarantee food security and strengthen the resilience of populations, in collaboration with stakeholders.',
+    'foundation_vision' => 'Our Vision for 2035',
+    'foundation_vision_text' => 'Become the benchmark structure in food security and resilience.',
+    'foundation_values' => 'Our Values - Our Principles of Action',
+    'values_col_value' => 'Value',
+    'values_col_principle' => 'Principle',
+    'value_collaboration' => 'Collaboration',
+    'value_collaboration_text' => 'A concerted approach, with resources and knowledge shared among all stakeholders',
+    'value_solidarity' => 'Solidarity',
+    'value_solidarity_text' => 'Fairness in action, humility and redistribution for the benefit of the most vulnerable',
+    'value_anticipation' => 'Anticipation',
+    'value_anticipation_text' => 'Integration of crisis scenarios and proactive preparation for an effective response',
+    'value_accountability' => 'Accountability (Redevabilité)',
+    'value_accountability_text' => 'Traceability, transparency and the duty to report on results',
 
-    // Objectifs stratégiques
-    'objectives_title' => 'Strategic objectives (until 2028)',
-    'objectives_subtitle' => 'Our concrete actions for tomorrow\'s food security',
-    'obj_storage' => 'Strengthen storage and distribution capacities',
-    'obj_storage_text' => 'Develop and modernise strategic storage infrastructure to ensure continuous food availability.',
-    'obj_innovation' => 'Promote agricultural innovations',
-    'obj_innovation_text' => 'Encourage the adoption of modern technologies and sustainable practices to improve agricultural productivity.',
-    'obj_alert' => 'Improve early warning systems',
-    'obj_alert_text' => 'Develop monitoring and alert mechanisms to anticipate and prevent food crises.',
-    'obj_community' => 'Strengthen community capacities',
-    'obj_community_text' => 'Train and support local communities to develop their autonomy and food resilience.',
-    'obj_governance' => 'Optimise governance and coordination',
-    'obj_governance_text' => 'Improve coordination between different stakeholders for a more effective response to food challenges.',
+    // Missions
+    'missions_title' => 'Our Missions',
+    'missions_subtitle' => 'What we do',
+    'mission_1' => 'Regulate local cereal markets and study the cereal market in liaison with the other relevant services;',
+    'mission_2' => 'Take part in identifying and monitoring food-risk areas;',
+    'mission_3' => 'Prevent and manage the risks linked to food insecurity through resilience actions, in collaboration with the sectoral Ministries;',
+    'mission_4' => 'Coordinate and implement projects and programmes in food security and resilience;',
+    'mission_5' => 'Manage the State\'s food security stocks;',
+    'mission_6' => 'Develop and implement response plans to food insecurity and malnutrition;',
+    'mission_7' => 'Take part in drawing up any food security and resilience policy.',
+
+    // Key figures
+    'stats_title' => 'Our Key Figures',
+    'stats_subtitle' => 'CSAR in a few figures',
+    'stat_warehouses' => 'Storage warehouses across the national territory',
+    'stat_inspections' => 'Regional inspectorates',
+    'stat_markets' => 'Markets monitored by the SIM',
+    'stat_products' => 'Products monitored by the SIM',
+    'stat_years' => 'Years of expertise',
+
+    // Axes of intervention
+    'objectives_title' => 'Our Areas of Intervention',
+    'objectives_subtitle' => 'Five axes for sustainable food security and stronger resilience',
+    'objective_label' => 'Objective',
+    'axis_1' => 'Axis 1: Food security',
+    'axis_1_text' => 'Improve equitable physical and economic access to adequate food for vulnerable populations, while strengthening the mechanisms that regulate and stabilise the domestic market.',
+    'axis_2' => 'Axis 2: Resilience and social safety nets',
+    'axis_2_text' => 'Reduce the structural vulnerability of rural and peri-urban communities, strengthen their capacity to adapt to climatic and socio-economic shocks, and build sustainable livelihoods.',
+    'axis_3' => 'Axis 3: Innovation and digitalisation',
+    'axis_3_text' => 'Modernise the information and intervention system for responsive, transparent and efficient institutional steering, rigorously based on evidence.',
+    'axis_4' => 'Axis 4: Institutional strengthening and good governance',
+    'axis_4_text' => 'Upgrade administrative and logistical infrastructure, value human capital and optimise administrative management rules to ensure lasting organisational performance.',
+    'axis_5' => 'Axis 5: Partnerships and resource mobilisation',
+    'axis_5_text' => 'Diversify funding sources, boost multilateral and bilateral international cooperation, and attract private investment to multiply the impact of CSAR\'s interventions.',
+
+    // Partners
+    'partner_title' => 'We act together',
+    'partner_subtitle' => 'Our technical and financial partners',
+    'partner_all' => 'See all our partners',
+    'partners' => [
+        'pam' => 'World Food Programme (WFP)',
+        'fao' => 'Food and Agriculture Organization of the United Nations (FAO)',
+        'bm' => 'World Bank',
+        'bad' => 'African Development Bank (AfDB)',
+        'araa' => 'Regional Agency for Agriculture and Food / ECOWAS',
+        'arabie' => 'Kingdom of Saudi Arabia',
+        'japon' => 'Government of Japan',
+        'counterpart' => 'Counterpart International',
+        'qatar' => 'Qatar Charity',
+    ],
 
     // Historique
     'history_title' => 'Our History',

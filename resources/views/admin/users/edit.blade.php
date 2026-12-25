@@ -75,15 +75,40 @@
 
                             <div class="mb-3">
                                 <label for="role" class="form-label small fw-bold">Rôle *</label>
-                                <select class="form-select form-select-sm" id="role" name="role" required>
+                                <select class="form-select form-select-sm" id="role" name="role" required onchange="toggleCourrierRegion()">
                                     <option value="">Sélectionner un rôle</option>
                                     <option value="admin" {{ ($user->role ?? '') === 'admin' ? 'selected' : '' }}>Administrateur</option>
                                     <option value="dg" {{ ($user->role ?? '') === 'dg' ? 'selected' : '' }}>Directeur Général</option>
+                                    <option value="drh" {{ ($user->role ?? '') === 'drh' ? 'selected' : '' }}>DRH</option>
+                                    <option value="entrepot" {{ ($user->role ?? '') === 'entrepot' ? 'selected' : '' }}>Entrepôt</option>
                                     <option value="responsable" {{ ($user->role ?? '') === 'responsable' ? 'selected' : '' }}>Responsable</option>
+                                    <option value="magasinier" {{ ($user->role ?? '') === 'magasinier' ? 'selected' : '' }}>Magasinier</option>
                                     <option value="agent" {{ ($user->role ?? '') === 'agent' ? 'selected' : '' }}>Agent</option>
                                     <option value="distributeur" {{ ($user->role ?? '') === 'distributeur' ? 'selected' : '' }}>Distributeur d'aide</option>
                                     <option value="scanner" {{ ($user->role ?? '') === 'scanner' ? 'selected' : '' }}>Scanner de tickets</option>
+                                    <option value="dtl" {{ ($user->role ?? '') === 'dtl' ? 'selected' : '' }}>DTL</option>
+                                    <option value="cpm" {{ ($user->role ?? '') === 'cpm' ? 'selected' : '' }}>CPM</option>
+                                    <option value="dpse" {{ ($user->role ?? '') === 'dpse' ? 'selected' : '' }}>DPSE</option>
+                                    <option value="inspecteur" {{ ($user->role ?? '') === 'inspecteur' ? 'selected' : '' }}>Inspecteur terrain</option>
+                                    <option value="comptable" {{ ($user->role ?? '') === 'comptable' ? 'selected' : '' }}>Comptable des matières</option>
+                                    <option value="superviseur" {{ ($user->role ?? '') === 'superviseur' ? 'selected' : '' }}>Superviseur</option>
+                                    <option value="ctc" {{ ($user->role ?? '') === 'ctc' ? 'selected' : '' }}>CTC</option>
+                                    <option value="sim_admin" {{ ($user->role ?? '') === 'sim_admin' ? 'selected' : '' }}>Administrateur SIM</option>
+                                    <option value="assistant_dg" {{ ($user->role ?? '') === 'assistant_dg' ? 'selected' : '' }}>Assistant du DG</option>
                                 </select>
+                            </div>
+
+                            <div class="mb-3" id="courrier_region_group" style="display: none;">
+                                <label for="courrier_code" class="form-label small fw-bold">Région d'inspection (courrier) *</label>
+                                <select class="form-select form-select-sm" id="courrier_code" name="courrier_code">
+                                    <option value="">Sélectionner une région</option>
+                                    @foreach (\App\Models\Courrier::DESTINATAIRES as $code => $dest)
+                                        @if ($dest[1] === 'inspections')
+                                            <option value="{{ $code }}" {{ ($user->courrier_code ?? '') === $code ? 'selected' : '' }}>{{ $code }} — {{ $dest[0] }}</option>
+                                        @endif
+                                    @endforeach
+                                </select>
+                                <div class="form-text small">L'inspecteur recevra dans son portail les courriers transmis a son inspection regionale.</div>
                             </div>
 
                             <div class="mb-3">
@@ -139,6 +164,25 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+    function toggleCourrierRegion() {
+        const role = document.getElementById('role').value;
+        const group = document.getElementById('courrier_region_group');
+        const select = document.getElementById('courrier_code');
+        if (role === 'inspecteur') {
+            group.style.display = 'block';
+            select.setAttribute('required', 'required');
+        } else {
+            group.style.display = 'none';
+            select.removeAttribute('required');
+        }
+    }
+    document.addEventListener('DOMContentLoaded', toggleCourrierRegion);
+</script>
+@endpush
+
 @endsection
 
 @push('styles')

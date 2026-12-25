@@ -47,6 +47,8 @@ class _SyncScreenState extends State<SyncScreen> {
       'label': m.label,
       'position': m.position,
       'movement_type': m.movementType,
+      'product_id': m.productId,
+      'format': m.format,
       'sacs': m.movementType == 'entry' ? m.entrySacs : m.exitSacs,
       'kg': m.movementType == 'entry' ? m.entryKg : m.exitKg,
       'observation': m.observation,

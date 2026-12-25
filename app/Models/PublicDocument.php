@@ -71,6 +71,11 @@ class PublicDocument extends Model
     public function getFileUrlAttribute()
     {
         if ($this->file_path) {
+            // Les chemins préfixés 'public/' pointent directement dans le dossier
+            // public (fichiers versionnés) ; les autres passent par le storage lié.
+            if (str_starts_with($this->file_path, 'public/')) {
+                return asset(substr($this->file_path, strlen('public/')));
+            }
             return asset('storage/' . $this->file_path);
         }
         return null;

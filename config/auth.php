@@ -72,6 +72,42 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'inspecteur' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'comptable' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'magasinier' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'controle' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'sg' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'ct' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'dfc' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'dsar' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'cellule' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

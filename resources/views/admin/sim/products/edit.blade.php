@@ -1,4 +1,4 @@
-@extends('layouts.admin')
+@extends('layouts.sim')
 
 @section('title', 'SIM — Modifier le produit')
 
@@ -24,7 +24,11 @@
                         </select>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Nom *</label>
+                        <label class="form-label">Code</label>
+                        <input type="text" name="code" class="form-control" value="{{ old('code', $simProduct->code) }}" placeholder="RIZ_LOCAL">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Désignation *</label>
                         <input type="text" name="name" class="form-control" value="{{ old('name', $simProduct->name) }}" required>
                     </div>
                     <div class="col-md-6">

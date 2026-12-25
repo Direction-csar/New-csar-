@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\SimAnalyticsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class SimManagementController extends Controller
 {
@@ -211,6 +212,7 @@ class SimManagementController extends Controller
             $search = $request->string('search');
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('code', 'like', "%{$search}%")
                     ->orWhere('unit', 'like', "%{$search}%")
                     ->orWhere('origin_type', 'like', "%{$search}%");
             });
@@ -220,16 +222,18 @@ class SimManagementController extends Controller
             $query->where('sim_product_category_id', $request->integer('category_id'));
         }
 
-        $products = $query->orderBy('display_order')->paginate(20);
+        $products = $query->orderBy('display_order')->orderBy('name')->get();
         $categories = SimProductCategory::where('is_active', true)->orderBy('display_order')->get();
+        $grouped = $products->groupBy('sim_product_category_id');
 
-        return view('admin.sim.products.index', compact('products', 'categories'));
+        return view('admin.sim.products.index', compact('products', 'categories', 'grouped'));
     }
 
     public function storeProduct(Request $request)
     {
         $validated = $request->validate([
             'sim_product_category_id' => 'required|exists:sim_product_categories,id',
+            'code' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9_]+$/', 'unique:sim_products,code'],
             'name' => 'required|string|max:255',
             'unit' => 'required|string|max:50',
             'origin_type' => 'required|string|max:20',
@@ -237,6 +241,7 @@ class SimManagementController extends Controller
             'is_active' => 'nullable|boolean',
         ]);
 
+        $validated['code'] = $this->productCode($validated['code'] ?? null, $validated['name']);
         $validated['slug'] = $this->uniqueSlug(SimProduct::class, $validated['name']);
         $validated['display_order'] = $validated['display_order'] ?? 0;
         $validated['is_active'] = $request->boolean('is_active', true);
@@ -257,12 +262,15 @@ class SimManagementController extends Controller
     {
         $validated = $request->validate([
             'sim_product_category_id' => 'required|exists:sim_product_categories,id',
+            'code' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9_]+$/', Rule::unique('sim_products', 'code')->ignore($simProduct->id)],
             'name' => 'required|string|max:255',
             'unit' => 'required|string|max:50',
             'origin_type' => 'required|string|max:20',
             'display_order' => 'nullable|integer|min:0',
             'is_active' => 'nullable|boolean',
         ]);
+
+        $validated['code'] = $this->productCode($validated['code'] ?? null, $validated['name'], $simProduct->id);
 
         if ($simProduct->name !== $validated['name']) {
             $validated['slug'] = $this->uniqueSlug(SimProduct::class, $validated['name'], $simProduct->id);
@@ -605,6 +613,17 @@ class SimManagementController extends Controller
             'liveCollections' => $this->analytics->liveCollections()->values(),
             'recentStatuses' => $this->analytics->recentStatuses()->values(),
         ]);
+    }
+
+    protected function productCode(?string $code, string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::upper($code ?: Str::slug($name, '_')) ?: 'PRODUIT';
+        $candidate = $base;
+        for ($i = 2; SimProduct::where('code', $candidate)->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists(); $i++) {
+            $candidate = $base.'_'.$i;
+        }
+
+        return $candidate;
     }
 
     protected function uniqueSlug(string $modelClass, string $value, ?int $ignoreId = null): string

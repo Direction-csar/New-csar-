@@ -1445,6 +1445,25 @@
                 }
             });
         });
+
+        // CORRECTION : re-positionner sur l'ancre apres chargement complet
+        // (images lazy + animations AOS decalent la page apres le premier saut)
+        function scrollToHash(){
+            const h = window.location.hash;
+            if (!h) return;
+            const target = document.querySelector(h);
+            if (target) {
+                target.scrollIntoView({behavior: 'smooth', block: 'start'});
+            }
+        }
+        window.addEventListener('load', () => {
+            setTimeout(scrollToHash, 600);
+        });
+        window.addEventListener('hashchange', scrollToHash);
+        // rappel si des images lazy changent encore la mise en page
+        const imgObserver = new IntersectionObserver(() => setTimeout(scrollToHash, 400), {rootMargin:'100px'});
+        document.querySelectorAll('img[loading="lazy"]').forEach(img => imgObserver.observe(img));
+        });
         
         // Add loading state to forms
         document.querySelectorAll('form').forEach(form => {
