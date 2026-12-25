@@ -834,6 +834,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             'url'   => $d->file_url,
                             'download_url' => $d->file_url,
                             'cover'  => null,
+                            'flipbook_url' => null,
                         ]);
                     }
                 }
